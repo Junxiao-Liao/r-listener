@@ -24,6 +24,27 @@ export const updateQueueItemInputSchema = z
 
 export type UpdateQueueItemInput = z.infer<typeof updateQueueItemInputSchema>;
 
+export const syncQueueInputSchema = z
+	.object({
+		items: z
+			.array(
+				z.object({
+					itemId: z.string().min(1).optional(),
+					trackId: z.string().min(1),
+					isCurrent: z.boolean().default(false)
+				})
+			)
+			.max(200)
+	})
+	.refine((value) => new Set(value.items.map((item) => item.itemId).filter(Boolean)).size === value.items.filter((item) => item.itemId).length, {
+		message: 'Queue item ids must be unique.'
+	})
+	.refine((value) => value.items.filter((item) => item.isCurrent).length <= 1, {
+		message: 'At most one queue item can be current.'
+	});
+
+export type SyncQueueInput = z.infer<typeof syncQueueInputSchema>;
+
 export type QueueItemRow = typeof queueItems.$inferSelect;
 export type TrackRow = typeof tracks.$inferSelect;
 

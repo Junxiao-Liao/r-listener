@@ -5,6 +5,7 @@ import type { Id } from '../shared/shared.type';
 import type { TrackStatus } from '../tracks/tracks.type';
 import { buildQueueState } from './queue.dto';
 import { createQueueRepository, type QueueRepository } from './queue.repository';
+import type { SyncQueueInput } from './queue.dto';
 import type { QueueStateDto } from './queue.type';
 
 export type ScopedInput = {
@@ -27,12 +28,17 @@ export type DeleteItemServiceInput = ScopedInput & {
 	itemId: Id<'queue_item'>;
 };
 
+export type SyncQueueServiceInput = ScopedInput & {
+	input: SyncQueueInput;
+};
+
 export type QueueService = {
 	getState(input: ScopedInput): Promise<QueueStateDto>;
 	addItems(input: AddItemsServiceInput): Promise<QueueStateDto>;
 	updateItem(input: UpdateItemServiceInput): Promise<QueueStateDto>;
 	shuffleQueue(input: ScopedInput): Promise<QueueStateDto>;
 	deleteItem(input: DeleteItemServiceInput): Promise<QueueStateDto>;
+	syncQueue(input: SyncQueueServiceInput): Promise<QueueStateDto>;
 	clearQueue(input: ScopedInput): Promise<void>;
 };
 
@@ -185,6 +191,86 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 					id: id as Id<'queue_item'>,
 					positionFrac: i + 1
 				})),
+				now: stamp
+			});
+
+			return loadState(input);
+		},
+
+
+		syncQueue: async (input) => {
+			const stamp = now();
+			const existing = await deps.queueRepository.listItemsWithTracks(input);
+			const existingById = new Map(existing.map((row) => [row.row.id as Id<'queue_item'>, row]));
+			const entries = input.input.items.map((item, index) => ({
+				item,
+				index,
+				id: item.itemId
+					? (item.itemId as Id<'queue_item'>)
+					: (createId('qi_') as Id<'queue_item'>),
+				isNew: !item.itemId
+			}));
+
+			const trackIds = [...new Set(input.input.items.map((item) => item.trackId as Id<'track'>))];
+			for (const trackId of trackIds) {
+				const track = await deps.queueRepository.findTrack(trackId, input.tenantId);
+				if (!track) throw apiError(404, 'track_not_found', 'Track not found.');
+				if ((track.status as TrackStatus) !== 'ready') {
+					throw apiError(409, 'track_not_ready', 'Track is not ready to be queued.');
+				}
+			}
+
+			for (const entry of entries) {
+				if (!entry.isNew && !existingById.has(entry.id)) {
+					throw apiError(404, 'queue_item_not_found', 'Queue item not found.');
+				}
+			}
+
+			const desiredIds = new Set(entries.map((entry) => entry.id));
+			for (const row of existing) {
+				const id = row.row.id as Id<'queue_item'>;
+				if (!desiredIds.has(id)) {
+					await deps.queueRepository.softDeleteItem({
+						userId: input.userId,
+						tenantId: input.tenantId,
+						itemId: id,
+						now: stamp
+					});
+				}
+			}
+
+			const newItems = entries
+				.filter((entry) => entry.isNew)
+				.map((entry) => ({
+					id: entry.id,
+					userId: input.userId,
+					tenantId: input.tenantId,
+					trackId: entry.item.trackId as Id<'track'>,
+					positionFrac: entry.index + 1,
+					isCurrent: entry.item.isCurrent,
+					addedAt: stamp,
+					updatedAt: stamp
+				}));
+			await deps.queueRepository.insertManyItems({ items: newItems });
+
+			for (const entry of entries) {
+				if (entry.isNew) continue;
+				const current = existingById.get(entry.id);
+				if (current && current.row.isCurrent !== entry.item.isCurrent) {
+					await deps.queueRepository.updateItem({
+						userId: input.userId,
+						tenantId: input.tenantId,
+						itemId: entry.id,
+						set: { isCurrent: entry.item.isCurrent },
+						now: stamp
+					});
+				}
+			}
+
+			await deps.queueRepository.setPositions({
+				userId: input.userId,
+				tenantId: input.tenantId,
+				updates: entries.map((entry) => ({ id: entry.id, positionFrac: entry.index + 1 })),
 				now: stamp
 			});
 
