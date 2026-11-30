@@ -18,6 +18,7 @@ import { playbackRoute } from './playback/playback.route';
 import { queueRoute } from './queue/queue.route';
 import { playlistsRoute } from './playlists/playlists.route';
 import { searchRoute } from './search/search.route';
+import { homeRoute } from './home/home.route';
 
 
 export type AppOptions = {
@@ -54,6 +55,7 @@ export function createApp(options: AppOptions = {}) {
 	api.route('/', queueRoute);
 	api.route('/', playlistsRoute);
 	api.route('/', searchRoute);
+	api.route('/', homeRoute);
 
 
 	options.configure?.(api);
