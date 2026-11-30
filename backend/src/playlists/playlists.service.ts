@@ -342,7 +342,6 @@ async function maybeRenormalize(
 	priorRows: Array<{ id: string; positionFrac: number }>,
 	insertedFrac: number
 ) {
-	// If the new fraction is too close to a neighbor, redistribute densely.
 	const sorted = [...priorRows].sort((a, b) => a.positionFrac - b.positionFrac);
 	for (let i = 0; i < sorted.length; i += 1) {
 		const a = sorted[i]!.positionFrac;

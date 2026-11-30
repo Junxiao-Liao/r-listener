@@ -141,10 +141,9 @@ export function createQueueRepository(db: Db): QueueRepository {
 				updatedAt: i.updatedAt
 			}));
 
-			// D1 has a 100 bound-parameter limit; each row has 8 columns => max 12 rows per batch.
-			const BATCH_SIZE = 10;
-			for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-				await db.insert(queueItems).values(rows.slice(i, i + BATCH_SIZE));
+			const D1_QUEUE_ROWS_PER_INSERT = 10;
+			for (let i = 0; i < rows.length; i += D1_QUEUE_ROWS_PER_INSERT) {
+				await db.insert(queueItems).values(rows.slice(i, i + D1_QUEUE_ROWS_PER_INSERT));
 			}
 		},
 
@@ -238,5 +237,4 @@ export function createQueueRepository(db: Db): QueueRepository {
 	};
 }
 
-// re-export so other files don't have to dig into orm imports
 export { queueItems, tracks, inArray, sql };

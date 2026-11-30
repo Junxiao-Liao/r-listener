@@ -63,7 +63,6 @@ describe('admin service', () => {
 		expect(created.id).toBe('usr_b');
 		const batchArgs = (db.batch as any).mock.calls[0][0] as any[];
 		expect(batchArgs.length).toBe(3);
-		// third query should be the audit with redacted password
 		expect(batchArgs[2]).toHaveProperty('__values');
 		expect(batchArgs[2].__values.meta.request).toEqual(
 			expect.objectContaining({ password: '[REDACTED]' })
@@ -118,7 +117,7 @@ describe('admin service', () => {
 		expect(result.tenant.id).toBe('tnt_b');
 		const batchArgs3 = (db.batch as any).mock.calls[0][0] as any[];
 		expect(batchArgs3.length).toBe(3);
-		// third query should be audit with tenantId
+
 		expect(batchArgs3[2].__values).toHaveProperty('action', 'tenant.create');
 		expect(batchArgs3[2].__values).toHaveProperty('tenantId', 'tnt_b');
 	});

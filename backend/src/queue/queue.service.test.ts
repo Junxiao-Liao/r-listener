@@ -198,7 +198,6 @@ describe('queue service', () => {
 				position: null
 			});
 
-			// Move trk_c (third) to position 1
 			const moved = await service.updateItem({
 				userId: uid('usr_a'),
 				tenantId: tid('tnt_a'),
@@ -367,10 +366,9 @@ describe('queue service', () => {
 			expect(state.items).toHaveLength(4);
 			const trackIds = state.items.map((i) => i.trackId).sort();
 			expect(trackIds).toEqual(['trk_a', 'trk_b', 'trk_c', 'trk_d']);
-			// Positions should be dense sequential 1..4
+
 			const positions = state.items.map((i) => i.position).sort((a, b) => a - b);
 			expect(positions).toEqual([1, 2, 3, 4]);
-			// isCurrent should still be false for all (no item was marked current)
 			for (const item of state.items) {
 				expect(item.isCurrent).toBe(false);
 			}

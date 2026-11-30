@@ -5,11 +5,15 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/**'
+      - 'web/**'
+      - 'scripts/**'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'frontend/**'
       - 'backend/**'
+      - 'web/**'
+      - 'scripts/**'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -25,6 +29,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
+      web: ${{ steps.filter.outputs.web }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -37,6 +42,32 @@ jobs:
             backend:
               - 'backend/**'
               - '.github/workflows/ci.yml'
+            web:
+              - 'web/**'
+              - '.github/workflows/ci.yml'
+
+  no-comments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install scanner dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Check scanned sources
+        run: node scripts/check-no-comments.mjs
+      - name: Verify checker rejects seeded comments
+        run: |
+          seed="$(mktemp --suffix=.ts)"
+          printf 'const seeded = 1; // seeded\n' > "$seed"
+          if node scripts/check-no-comments.mjs "$seed"; then
+            echo 'comment checker accepted a seeded comment' >&2
+            exit 1
+          fi
 
   frontend-unit:
     needs: changes

@@ -469,7 +469,7 @@ describe('tracks service', () => {
 		it('returns none for null or empty', () => {
 			const r2 = createR2();
 
-			expect(r2.head).toBeDefined(); // dummy assertion, testing via finalizeTrack
+			expect(r2.head).toBeDefined();
 		});
 	});
 });

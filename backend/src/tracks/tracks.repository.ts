@@ -273,10 +273,9 @@ export function createTracksRepository(db: Db): TracksRepository {
 			createdAt: now
 		}));
 
-		// D1 bound-parameter limit: 4 cols/row => max 25 rows; batch to be safe.
-		const TA_BATCH = 20;
-		for (let i = 0; i < taRows.length; i += TA_BATCH) {
-			await db.insert(trackArtists).values(taRows.slice(i, i + TA_BATCH));
+		const D1_TRACK_ARTIST_ROWS_PER_INSERT = 20;
+		for (let i = 0; i < taRows.length; i += D1_TRACK_ARTIST_ROWS_PER_INSERT) {
+			await db.insert(trackArtists).values(taRows.slice(i, i + D1_TRACK_ARTIST_ROWS_PER_INSERT));
 		}
 	}
 

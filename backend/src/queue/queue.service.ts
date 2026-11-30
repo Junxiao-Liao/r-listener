@@ -70,7 +70,6 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				throw apiError(400, 'validation_failed', 'At least one trackId is required.');
 			}
 
-			// Validate every track up-front
 			for (const trackId of input.trackIds) {
 				const track = await deps.queueRepository.findTrack(trackId, input.tenantId);
 				if (!track) throw apiError(404, 'track_not_found', 'Track not found.');
@@ -82,7 +81,6 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 			const stamp = now();
 			const existing = await deps.queueRepository.listItemsWithTracks(input);
 
-			// Compute insertion index (0-based)
 			const insertAt =
 				input.position === null || input.position === undefined
 					? existing.length
@@ -93,7 +91,7 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				userId: input.userId,
 				tenantId: input.tenantId,
 				trackId,
-				positionFrac: insertAt + j + 0.5, // provisional; renumber will tighten
+				positionFrac: insertAt + j + 0.5,
 				isCurrent: false,
 				addedAt: stamp,
 				updatedAt: stamp
@@ -118,7 +116,7 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 
 			if (input.isCurrent !== undefined) {
 				if (input.isCurrent) {
-					// Clear other items first, then set this one
+
 					await deps.queueRepository.clearCurrent({
 						userId: input.userId,
 						tenantId: input.tenantId,
@@ -152,8 +150,6 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				const target = Math.max(1, Math.min(others.length + 1, input.position));
 				const targetIdx = target - 1;
 
-				// Move this item to targetIdx in the others list
-				// Build new full ordering
 				const orderedIds = [
 					...others.slice(0, targetIdx).map((r) => r.row.id as Id<'queue_item'>),
 					input.itemId,

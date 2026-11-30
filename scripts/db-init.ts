@@ -1,11 +1,3 @@
-// Usage:
-// # Generate seed SQL (save to file)
-// NODE_PATH=backend/node_modules npx tsx scripts/db-init.ts > /tmp/seed.sql
-// # Apply migrations first (if needed)
-// cd backend && npx wrangler d1 migrations apply r-listener --local
-// # Execute seed (for dev)
-// cd backend && npx wrangler d1 execute r-listener --local --file=/tmp/seed.sql
-
 import { hashPassword } from '../backend/src/auth/password';
 import { createId } from '../backend/src/shared/id';
 

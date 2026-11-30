@@ -8,7 +8,7 @@ import { createTracksRepository } from './tracks.repository';
 import type { LyricsStatus, TrackDto } from './tracks.type';
 import { Lrc } from 'lrc-kit';
 
-const MAX_AUDIO_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
 const SUPPORTED_MIME_TYPES = new Set([
 	'audio/mpeg',
