@@ -15,5 +15,11 @@ export default tseslint.config(
 			'@typescript-eslint/consistent-type-definitions': ['error', 'type'],
 			'@typescript-eslint/no-import-type-side-effects': 'error'
 		}
+	},
+	{
+		files: ['scripts/**/*.mjs'],
+		languageOptions: {
+			globals: globals.node
+		}
 	}
 );
