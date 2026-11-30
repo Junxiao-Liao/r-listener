@@ -39,6 +39,8 @@ import { BrandMark } from '../brand/BrandMark';
 import { useSessionQuery, useSignoutMutation, useSwitchTenantMutation } from '../queries/session';
 import { TenantGate } from './TenantGate';
 import { PlayerAudio } from '../components/player/PlayerAudio';
+import { PlayerBar } from '../components/player/PlayerBar';
+import { FullPlayer } from '../components/player/FullPlayer';
 import { useServerQueueBootstrap } from '../queries/queue';
 
 const navItems = [
@@ -121,7 +123,7 @@ export function AppShell() {
 				</Box>
 			) : null}
 
-			<Box sx={{ flex: 1, minWidth: 0, pb: { xs: 9, md: 0 } }}>
+			<Box sx={{ flex: 1, minWidth: 0, pb: { xs: 18, md: 10 } }}>
 				<AppBar position="sticky" color="transparent" elevation={0} sx={{ backdropFilter: 'blur(16px)', borderBottom: 1, borderColor: 'divider' }}>
 					<Toolbar sx={{ gap: 1 }}>
 						{!desktop ? <BrandMark color="primary" sx={{ fontSize: 34 }} /> : null}
@@ -216,6 +218,8 @@ export function AppShell() {
 					</List>
 				</DialogContent>
 			</Dialog>
+			<PlayerBar />
+			<FullPlayer />
 		</Box>
 	);
 }
