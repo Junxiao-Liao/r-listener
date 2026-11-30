@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 const e2eRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.resolve(e2eRoot, '..');
 const backendRoot = path.join(root, 'backend');
-const webRoot = path.join(root, 'web');
+const frontendRoot = path.join(root, 'frontend');
 const workdir = mkdtempSync(path.join(tmpdir(), 'r-listener-e2e-'));
 const stateDir = path.join(workdir, 'state');
 const seedPath = path.join(workdir, 'seed.sql');
 const backendLogPath = path.join(workdir, 'backend.log');
-const webLogPath = path.join(workdir, 'web.log');
+const frontendLogPath = path.join(workdir, 'web.log');
 mkdirSync(stateDir, { recursive: true });
 
 const processes = [];
@@ -96,14 +96,14 @@ try {
 	writeFileSync(seedPath, execFileSync('node', [path.join(e2eRoot, 'scripts', 'seed.mjs')], { encoding: 'utf8', cwd: root }));
 	run('npx', ['wrangler', 'd1', 'execute', 'r-listener', '--local', '--persist-to', stateDir, '--file', seedPath], backendRoot);
 
-	const assetsDir = path.join(root, 'frontend', 'build');
+	const assetsDir = path.join(root, 'frontend', 'dist');
 	mkdirSync(assetsDir, { recursive: true });
 	const assetsIndex = path.join(assetsDir, 'index.html');
 	if (!existsSync(assetsIndex)) writeFileSync(assetsIndex, '<!doctype html><title>e2e</title>');
 
 	start('npx', ['wrangler', 'dev', '--local', '--port', '8787', '--persist-to', stateDir, '--var', 'SESSION_SECRET:e2e-secret', '--var', 'API_RATE_LIMIT_MAX:10000', '--var', 'AUTH_RATE_LIMIT_MAX:1000', '--log-level', 'warn'], backendRoot, backendLogPath);
 	await waitForUrl('http://127.0.0.1:8787/api/health');
-	start('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], webRoot, webLogPath);
+	start('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], frontendRoot, frontendLogPath);
 	await waitForUrl('http://127.0.0.1:5173/signin');
 
 	const playwright = spawn('npx', ['playwright', 'test', ...process.argv.slice(2)], {
@@ -117,7 +117,7 @@ try {
 	});
 	exitCode = await new Promise((resolve) => playwright.on('exit', resolve));
 	if (exitCode !== 0) {
-		for (const [label, file] of [['backend', backendLogPath], ['web', webLogPath]]) {
+		for (const [label, file] of [['backend', backendLogPath], ['frontend', frontendLogPath]]) {
 			if (existsSync(file)) {
 				const lines = readFileSync(file, 'utf8').split('\n').slice(-80).join('\n');
 				console.error(`\n${label} log tail:\n${lines}`);

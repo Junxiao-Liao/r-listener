@@ -5,14 +5,14 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/**'
-      - 'web/**'
+      - 'e2e/**'
       - 'scripts/**'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'frontend/**'
       - 'backend/**'
-      - 'web/**'
+      - 'e2e/**'
       - 'scripts/**'
       - '.github/workflows/ci.yml'
 
@@ -29,7 +29,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
-      web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -42,8 +42,10 @@ jobs:
             backend:
               - 'backend/**'
               - '.github/workflows/ci.yml'
-            web:
-              - 'web/**'
+            e2e:
+              - 'e2e/**'
+              - 'frontend/**'
+              - 'backend/**'
               - '.github/workflows/ci.yml'
 
   source-policy:
@@ -93,10 +95,12 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Compile
-        run: npm run compile
       - name: Typecheck
-        run: npm run check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Validate i18n catalogs
+        run: npm run i18n:check
       - name: Build
         run: npm run build
 
@@ -125,3 +129,31 @@ jobs:
         run: npm ci && npm run build
       - name: Build
         run: npm run build
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Install e2e dependencies
+        working-directory: e2e
+        run: npm ci
+      - name: Install Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck e2e harness
+        working-directory: e2e
+        run: npm run typecheck
+      - name: Run complete end-to-end suite
+        working-directory: e2e
+        run: npm run e2e

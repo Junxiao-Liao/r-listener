@@ -17,10 +17,9 @@
 # Verification
 
 - Backend: `cd backend && npm run typecheck && npm run build`
-- React web: `cd web && npm run typecheck && npm run lint && npm run build && npm run i18n:check`
+- React frontend: `cd frontend && npm run typecheck && npm run lint && npm run build && npm run i18n:check`
 - Complete e2e: `cd e2e && npm run typecheck && npm run e2e`
 - Repository policy gates: `node scripts/check-no-comments.mjs && node scripts/check-no-unit-tests.mjs`
+# Stack
 
-# Migration State
-
-The repository is migrating from the legacy SvelteKit frontend in `frontend/` to a React + MUI + Zustand frontend in `web/`, while the Hono backend contract is redesigned as typed RPC. Keep legacy `frontend/` working until cutover, but do not expand it. Update this file at cutover to describe only the final stack.
+The product is a React + MUI + Zustand single-page application in `frontend/`, served as static assets by the typed Hono worker in `backend/`. Browser and API behavior is verified by the isolated Playwright harness in `e2e/`.

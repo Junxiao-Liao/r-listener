@@ -1,39 +1,39 @@
-import { paraglideVitePlugin } from '@inlang/paraglide-js';
-import tailwindcss from '@tailwindcss/vite';
-import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-	build: {
-		rolldownOptions: {
-			onLog(level, log, defaultHandler) {
-				if (level === 'warn' && log.code === 'EVAL' && log.id?.includes('/node_modules/file-type/core.js')) {
-					return;
-				}
-
-				if (level === 'warn' && log.code === 'PLUGIN_TIMINGS') {
-					return;
-				}
-
-				defaultHandler(level, log);
-			}
-		}
-	},
 	plugins: [
-		tailwindcss(),
-		sveltekit(),
-		paraglideVitePlugin({
-			project: './project.inlang',
-			outdir: './src/shared/paraglide',
-			strategy: ['cookie', 'globalVariable', 'preferredLanguage', 'baseLocale']
+		react(),
+		VitePWA({
+			registerType: 'autoUpdate',
+			includeAssets: ['brand.svg', 'icons/*.png'],
+			manifest: {
+				name: 'R Listener',
+				short_name: 'R Listener',
+				description: 'Tenant-scoped music listening.',
+				start_url: '/',
+				scope: '/',
+				display: 'standalone',
+				background_color: '#1d1b20',
+				theme_color: '#6750a4',
+				icons: [
+					{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+					{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+					{ src: '/icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+					{ src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+				]
+			},
+			workbox: {
+				navigateFallback: '/index.html',
+				globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
+			}
 		})
 	],
 	server: {
+		port: 5173,
 		proxy: {
-			'/api': {
-				target: 'http://127.0.0.1:8787',
-				changeOrigin: false
-			}
+			'/api': 'http://localhost:8787'
 		}
 	}
 });

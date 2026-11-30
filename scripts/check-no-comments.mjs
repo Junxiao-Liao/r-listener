@@ -21,16 +21,14 @@ const skippedDirectoryNames = new Set([
 ]);
 
 const args = process.argv.slice(2);
-const includeLegacy = args.includes('--include-legacy');
 const targets = args.filter((arg) => !arg.startsWith('--'));
 
-function isSkippedDirectory(filePath, protectLegacy) {
+function isSkippedDirectory(filePath) {
 	const parts = filePath.split(path.sep);
-	if (parts.some((part) => skippedDirectoryNames.has(part))) return true;
-	return protectLegacy && !includeLegacy && parts.includes('frontend');
+	return parts.some((part) => skippedDirectoryNames.has(part));
 }
 
-async function collectFiles(target, protectLegacy, isTargetRoot = true) {
+async function collectFiles(target, isTargetRoot = true) {
 	const absoluteTarget = path.resolve(root, target);
 	const info = await stat(absoluteTarget);
 	if (info.isFile()) {
@@ -38,10 +36,10 @@ async function collectFiles(target, protectLegacy, isTargetRoot = true) {
 		return sourceExtensions.has(extension) || styleExtensions.has(extension) ? [absoluteTarget] : [];
 	}
 	if (!info.isDirectory()) return [];
-	if (!isTargetRoot && isSkippedDirectory(absoluteTarget, protectLegacy)) return [];
+	if (!isTargetRoot && isSkippedDirectory(absoluteTarget)) return [];
 	const entries = await readdir(absoluteTarget, { withFileTypes: true });
 	const nested = await Promise.all(
-		entries.map((entry) => collectFiles(path.join(absoluteTarget, entry.name), protectLegacy, false))
+		entries.map((entry) => collectFiles(path.join(absoluteTarget, entry.name), false))
 	);
 	return nested.flat();
 }
@@ -161,7 +159,7 @@ function scanFile(filePath, text) {
 }
 
 const selectedTargets = targets.length > 0 ? targets : [root];
-const fileGroups = await Promise.all(selectedTargets.map((target) => collectFiles(target, targets.length === 0)));
+const fileGroups = await Promise.all(selectedTargets.map((target) => collectFiles(target)));
 const files = [...new Set(fileGroups.flat())].sort();
 const results = await Promise.all(
 	files.map(async (filePath) => {
