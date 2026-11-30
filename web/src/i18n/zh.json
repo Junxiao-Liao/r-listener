@@ -231,6 +231,7 @@
 	"upload_subtitle": "音频文件将私密上传到当前工作区。",
 	"upload_drop_zone_primary": "拖入音频文件,或点击选择",
 	"upload_drop_zone_secondary": "支持 MP3、M4A、FLAC、OGG、WAV,单文件最大 100 MB。同名 .lrc 文件会自动配对。",
+	"upload_choose_files": "选择文件",
 	"upload_back_to_library": "返回音乐库",
 	"upload_viewer_blocked": "访客无法上传曲目。",
 	"upload_preparing": "正在读取所选文件的元数据…",

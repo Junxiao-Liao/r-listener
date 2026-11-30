@@ -97,8 +97,8 @@ export function UploadPage() {
 			>
 				<CardContent sx={{ py: 7, textAlign: 'center' }}>
 					<CloudUploadRoundedIcon color="primary" sx={{ fontSize: 58, mb: 1 }} />
-					<Typography variant="h6">{t('upload_drop_title')}</Typography>
-					<Typography color="text.secondary" sx={{ mb: 2 }}>{t('upload_drop_hint')}</Typography>
+					<Typography variant="h6">{t('upload_drop_zone_primary')}</Typography>
+					<Typography color="text.secondary" sx={{ mb: 2 }}>{t('upload_drop_zone_secondary')}</Typography>
 					<Button variant="outlined" onClick={() => inputRef.current?.click()}>{t('upload_choose_files')}</Button>
 				</CardContent>
 			</Card>
@@ -106,9 +106,9 @@ export function UploadPage() {
 				<Stack spacing={2}>
 					<Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
 						<Button variant="contained" disabled={running || entries.every((entry) => entry.status === 'done')} onClick={() => void startUpload()}>
-							{running ? t('upload_uploading') : t('upload_start')}
+							{running ? t('upload_progress_uploading') : t('upload_review_start', { count: entries.filter((entry) => entry.status !== 'done').length })}
 						</Button>
-						<Button disabled={running} onClick={() => setEntries([])}>{t('action_clear')}</Button>
+						<Button disabled={running} onClick={() => setEntries([])}>{t('admin_clear')}</Button>
 						<LinearProgress variant="determinate" value={progress} sx={{ flex: 1 }} />
 					</Box>
 					{entries.map((entry) => (
@@ -121,9 +121,9 @@ export function UploadPage() {
 										<Typography variant="caption" color="text.secondary">{Math.round(entry.file.size / 1024 / 1024 * 10) / 10} MB · {entry.status}</Typography>
 										{entry.error ? <Alert severity="error" sx={{ mt: 1 }}>{entry.error}</Alert> : null}
 									</Box>
-									<TextField label={t('upload_field_title')} value={entry.title} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { title: event.target.value })} sx={{ width: { xs: '100%', md: 220 } }} />
-									<TextField label={t('upload_field_artists')} value={entry.artistNames} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { artistNames: event.target.value })} sx={{ width: { xs: '100%', md: 220 } }} />
-									<TextField label={t('upload_field_album')} value={entry.album} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { album: event.target.value })} sx={{ width: { xs: '100%', md: 180 } }} />
+									<TextField label={t('track_field_title')} value={entry.title} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { title: event.target.value })} sx={{ width: { xs: '100%', md: 220 } }} />
+									<TextField label={t('track_field_artist')} value={entry.artistNames} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { artistNames: event.target.value })} sx={{ width: { xs: '100%', md: 220 } }} />
+									<TextField label={t('track_field_album')} value={entry.album} disabled={entry.status === 'done' || running} onChange={(event) => updateEntry(entry.id, { album: event.target.value })} sx={{ width: { xs: '100%', md: 180 } }} />
 								</Stack>
 							</CardContent>
 						</Card>

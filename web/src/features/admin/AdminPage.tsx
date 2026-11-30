@@ -47,14 +47,14 @@ export function AdminPage() {
 	return (
 		<Stack spacing={3}>
 			<Box sx={{ display: 'flex', gap: 2, alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' } }}>
-				<Box sx={{ flex: 1 }}><Typography variant="h4">{t('nav_admin')}</Typography></Box>
+				<Box sx={{ flex: 1 }}><Typography variant="h4">{t('admin_dashboard_title')}</Typography></Box>
 				<TextField label={t('admin_search')} value={filter} onChange={(event) => setFilter(event.target.value)} sx={{ width: { xs: '100%', md: 320 } }} />
 			</Box>
 			{error ? <Alert severity="error">{error.message}</Alert> : null}
 			<Tabs value={tab} onChange={(_, value) => setTab(value)}>
-				<Tab label={t('admin_users_tab')} />
-				<Tab label={t('admin_tenants_tab')} />
-				<Tab label={t('admin_tracks_tab')} />
+				<Tab label={t('admin_users')} />
+				<Tab label={t('admin_tenants')} />
+				<Tab label={t('admin_tracks')} />
 			</Tabs>
 			{tab === 0 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateUserOpen(true)}>Create user</Button> : null}
 			{tab === 1 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateTenantOpen(true)}>{t('admin_create_tenant')}</Button> : null}

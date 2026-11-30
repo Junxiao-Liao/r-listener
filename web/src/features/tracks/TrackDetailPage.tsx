@@ -134,7 +134,7 @@ export function TrackDetailPage() {
 						</DialogContent>
 						<DialogActions>
 							<Button onClick={() => setEditOpen(false)}>{t('action_cancel')}</Button>
-							<Button variant="contained" disabled={!form.title.trim() || update.isPending} onClick={() => void saveEdit()}>{t('action_save')}</Button>
+							<Button variant="contained" disabled={!form.title.trim() || update.isPending} onClick={() => void saveEdit()}>{t('edit_track_save')}</Button>
 						</DialogActions>
 					</Dialog>
 					<Dialog open={lyricsOpen} onClose={() => setLyricsOpen(false)} fullWidth maxWidth="md">
@@ -148,7 +148,7 @@ export function TrackDetailPage() {
 						<DialogActions>
 							<Button color="error" disabled={!track.lyricsLrc || clearLyrics.isPending} onClick={() => void clearLyrics.mutateAsync().then(() => setLyricsOpen(false))}>Clear</Button>
 							<Button onClick={() => setLyricsOpen(false)}>{t('action_cancel')}</Button>
-							<Button variant="contained" disabled={!lyricsText.trim() || setLyrics.isPending} onClick={() => void saveLyrics()}>{t('action_save')}</Button>
+							<Button variant="contained" disabled={!lyricsText.trim() || setLyrics.isPending} onClick={() => void saveLyrics()}>{t('edit_track_save')}</Button>
 						</DialogActions>
 					</Dialog>
 					<Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>

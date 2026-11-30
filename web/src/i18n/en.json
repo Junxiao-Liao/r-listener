@@ -231,6 +231,7 @@
 	"upload_subtitle": "Audio files are uploaded privately to your active workspace.",
 	"upload_drop_zone_primary": "Drop audio files here, or tap to choose",
 	"upload_drop_zone_secondary": "MP3, M4A, FLAC, OGG, WAV up to 100 MB. Sibling .lrc files are paired automatically.",
+	"upload_choose_files": "Choose files",
 	"upload_back_to_library": "Back to library",
 	"upload_viewer_blocked": "Viewers cannot upload tracks.",
 	"upload_preparing": "Reading metadata from selected files…",
