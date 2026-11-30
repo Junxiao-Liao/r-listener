@@ -11,9 +11,7 @@
 		"paraglide:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/shared/paraglide --strategy cookie globalVariable preferredLanguage baseLocale --silent",
 		"compile": "npm run paraglide:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check": "npm run paraglide:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"test": "npm run test:unit",
-		"test:unit": "vitest run"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {
 		"@inlang/paraglide-js": "^2.15.2",
@@ -27,8 +25,7 @@
 		"svelte-check": "^4.4.6",
 		"tailwindcss": "^4.2.2",
 		"typescript": "^6.0.2",
-		"vite": "^8.0.7",
-		"vitest": "^4.1.5"
+		"vite": "^8.0.7"
 	},
 	"dependencies": {
 		"@lucide/svelte": "^1.9.0",

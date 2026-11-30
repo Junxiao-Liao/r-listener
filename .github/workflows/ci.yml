@@ -46,7 +46,7 @@ jobs:
               - 'web/**'
               - '.github/workflows/ci.yml'
 
-  no-comments:
+  source-policy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,18 +58,26 @@ jobs:
       - name: Install scanner dependencies
         working-directory: backend
         run: npm ci
-      - name: Check scanned sources
+      - name: Check scanned sources for comments
         run: node scripts/check-no-comments.mjs
-      - name: Verify checker rejects seeded comments
+      - name: Check scanned sources for unit tests
+        run: node scripts/check-no-unit-tests.mjs
+      - name: Verify checkers reject seeded violations
         run: |
-          seed="$(mktemp --suffix=.ts)"
-          printf 'const seeded = 1; // seeded\n' > "$seed"
-          if node scripts/check-no-comments.mjs "$seed"; then
+          comment_seed="$(mktemp --suffix=.ts)"
+          printf 'const seeded = 1; // seeded\n' > "$comment_seed"
+          if node scripts/check-no-comments.mjs "$comment_seed"; then
             echo 'comment checker accepted a seeded comment' >&2
             exit 1
           fi
+          unit_seed="$(mktemp --suffix=.test.ts)"
+          printf 'export {}\n' > "$unit_seed"
+          if node scripts/check-no-unit-tests.mjs "$unit_seed"; then
+            echo 'unit test checker accepted a seeded unit test' >&2
+            exit 1
+          fi
 
-  frontend-unit:
+  frontend:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -91,10 +99,8 @@ jobs:
         run: npm run check
       - name: Build
         run: npm run build
-      - name: Unit tests
-        run: npm run test:unit
 
-  backend-unit:
+  backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -119,5 +125,3 @@ jobs:
         run: npm ci && npm run build
       - name: Build
         run: npm run build
-      - name: Test
-        run: npm run test

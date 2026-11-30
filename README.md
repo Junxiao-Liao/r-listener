@@ -75,13 +75,13 @@ bash scripts/dev.sh
 # Development
 bash scripts/dev.sh               # Start both servers
 
-# Testing
-cd backend  && npm test          # Vitest
-cd frontend && npm test          # Vitest
-
 # Type checking
 cd backend  && npm run typecheck
 cd frontend && npm run check
+
+# Source policy
+node scripts/check-no-comments.mjs
+node scripts/check-no-unit-tests.mjs
 
 # Deploy
 bash scripts/deploy.sh
