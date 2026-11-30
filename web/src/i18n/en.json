@@ -14,6 +14,7 @@
 	"auth_sign_out": "Sign out",
 	"auth_username": "Username",
 	"auth_password": "Password",
+	"player_bar": "Player",
 	"player_prev": "Previous",
 	"player_next": "Next",
 	"player_play": "Play",

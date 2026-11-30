@@ -50,6 +50,7 @@ export type PlayerAudioController = {
 let audioElement: HTMLAudioElement | null = null;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let syncImpl: (() => void) | null = null;
+let serverSyncEnabled = false;
 const telemetry = createTelemetryController();
 const retryCounts = new Map<string, number>();
 
@@ -218,8 +219,8 @@ export const usePlayerStore = create<PlayerStore>()(
 				setAutoPlayNext: (autoPlayNext) => set({ autoPlayNext }),
 
 				hydrateQueue: (queue, currentItemId) => {
-					if (get().queue.length > 0) return;
-					set({ queue, currentItemId, status: currentItemId ? 'paused' : 'idle' });
+					serverSyncEnabled = true;
+					set({ queue, currentItemId, status: currentItemId ? 'paused' : 'idle', positionMs: 0, pendingPlay: false });
 					loadCurrentTrack(false);
 				}
 			};
@@ -353,7 +354,7 @@ function warmNextTrack() {
 }
 
 function scheduleServerSync() {
-	if (!syncImpl) return;
+	if (!syncImpl || !serverSyncEnabled) return;
 	if (syncTimer) clearTimeout(syncTimer);
 	syncTimer = setTimeout(() => {
 		syncTimer = null;

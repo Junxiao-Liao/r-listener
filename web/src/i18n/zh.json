@@ -14,6 +14,7 @@
 	"auth_sign_out": "退出登录",
 	"auth_username": "用户名",
 	"auth_password": "密码",
+	"player_bar": "\u64ad\u653e\u5668",
 	"player_prev": "上一首",
 	"player_next": "下一首",
 	"player_play": "播放",

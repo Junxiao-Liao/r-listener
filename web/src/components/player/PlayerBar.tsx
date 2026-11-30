@@ -58,6 +58,8 @@ export function PlayerBar() {
 
 	return (
 		<Paper
+			role="region"
+			aria-label={t('player_bar')}
 			elevation={8}
 			sx={{
 				position: 'fixed',
