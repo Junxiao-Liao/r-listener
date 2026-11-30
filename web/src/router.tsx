@@ -3,6 +3,8 @@ import { AppShell } from './layout/AppShell';
 import { RequireAuth } from './layout/RequireAuth';
 import { PlaceholderPage } from './features/placeholder/PlaceholderPage';
 import { DesignGallery } from './features/design/DesignGallery';
+import { SigninPage } from './features/auth/SigninPage';
+import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -11,7 +13,7 @@ function page(title: string) {
 export const router = createBrowserRouter([
 	{
 		path: '/signin',
-		element: page('Sign in')
+		element: <SigninPage />
 	},
 	{
 		path: '/design',
@@ -35,6 +37,7 @@ export const router = createBrowserRouter([
 			{ path: 'search', element: page('Search') },
 			{ path: 'upload', element: page('Upload') },
 			{ path: 'settings', element: page('Settings') },
+			{ path: 'settings/change-password', element: <ChangePasswordPage /> },
 			{ path: 'tenants', element: page('Workspaces') },
 			{ path: 'admin', element: page('Admin') },
 			{ path: '*', element: page('Not found') }
