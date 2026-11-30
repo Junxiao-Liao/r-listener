@@ -10,6 +10,8 @@ import { HomePage } from './features/home/HomePage';
 import { SearchPage } from './features/search/SearchPage';
 import { ArtistsPage } from './features/artists/ArtistsPage';
 import { ArtistDetailPage } from './features/artists/ArtistDetailPage';
+import { PlaylistsPage } from './features/playlists/PlaylistsPage';
+import { PlaylistDetailPage } from './features/playlists/PlaylistDetailPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -37,8 +39,8 @@ export const router = createBrowserRouter([
 			{ path: 'library/:trackId', element: page('Track') },
 			{ path: 'artists', element: <ArtistsPage /> },
 			{ path: 'artists/:artistId', element: <ArtistDetailPage /> },
-			{ path: 'playlists', element: page('Playlists') },
-			{ path: 'playlists/:playlistId', element: page('Playlist') },
+			{ path: 'playlists', element: <PlaylistsPage /> },
+			{ path: 'playlists/:playlistId', element: <PlaylistDetailPage /> },
 			{ path: 'search', element: <SearchPage /> },
 			{ path: 'upload', element: page('Upload') },
 			{ path: 'settings', element: page('Settings') },
