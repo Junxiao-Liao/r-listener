@@ -23,3 +23,8 @@ export type TrackDto = {
 	createdAt: Iso8601;
 	updatedAt: Iso8601;
 };
+
+export type TrackListPage = {
+	items: TrackDto[];
+	nextCursor: string | null;
+};

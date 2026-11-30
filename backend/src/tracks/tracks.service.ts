@@ -1,14 +1,16 @@
 import type { Db } from '../db';
 import type { Id } from '../shared/shared.type';
 import { createId } from '../shared/id';
-import { apiError } from '../http/api-error';
+import { apiError, validationError } from '../http/api-error';
+import { decodeBase64Cursor, encodeBase64Cursor } from '../shared/cursor';
 import type { CreateTrackInput, FinalizeTrackInput, LyricsInput, TrackQuery, UpdateTrackInput } from './tracks.dto';
-import type { ListTracksResult, TracksRepository } from './tracks.repository';
+import type { TracksRepository } from './tracks.repository';
 import { createTracksRepository } from './tracks.repository';
-import type { LyricsStatus, TrackDto } from './tracks.type';
+import type { LyricsStatus, TrackDto, TrackListPage } from './tracks.type';
 import { Lrc } from 'lrc-kit';
 
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
 
 const SUPPORTED_MIME_TYPES = new Set([
 	'audio/mpeg',
@@ -25,6 +27,14 @@ const SUPPORTED_MIME_TYPES = new Set([
 	'audio/x-m4a',
 	'audio/webm'
 ]);
+
+const SUPPORTED_COVER_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+const COVER_MIME_TO_EXT: Record<string, string> = {
+	'image/jpeg': 'jpg',
+	'image/png': 'png',
+	'image/webp': 'webp'
+};
 
 const MIME_TO_EXT: Record<string, string> = {
 	'audio/mpeg': 'mp3',
@@ -58,9 +68,10 @@ const EXT_TO_MIME: Record<string, string> = {
 };
 
 export type TracksService = {
-	listTracks(input: ListServiceInput): Promise<ListTracksResult>;
+	listTracks(input: ListServiceInput): Promise<TrackListPage>;
 	getTrack(trackId: Id<'track'>, tenantId: Id<'tenant'>): Promise<TrackDto | null>;
 	createTrack(input: CreateTrackServiceInput): Promise<TrackDto>;
+	getCover(input: StreamInput): Promise<R2ObjectBody>;
 	finalizeTrack(input: FinalizeServiceInput): Promise<TrackDto>;
 	updateTrack(input: UpdateTrackServiceInput): Promise<TrackDto>;
 	setLyrics(input: SetLyricsServiceInput): Promise<TrackDto>;
@@ -87,6 +98,7 @@ export type CreateTrackServiceInput = {
 	tenantId: Id<'tenant'>;
 	uploaderId: Id<'user'>;
 	file: UploadFile;
+	coverFile?: UploadFile | undefined;
 	metadata: CreateTrackInput;
 };
 
@@ -125,17 +137,49 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 	const now = deps.now ?? (() => new Date());
 	const computeHash = deps.computeHash ?? defaultComputeHash;
 
+	const storeCover = async (file: UploadFile): Promise<string> => {
+		const contentType = resolveCoverContentType(file);
+		if (file.size > MAX_COVER_BYTES) {
+			throw apiError(413, 'payload_too_large', 'Cover image exceeds maximum size of 10 MB.');
+		}
+		if (file.size === 0) {
+			throw apiError(400, 'upload_missing', 'Cover image is empty.');
+		}
+
+		const buffer = await file.arrayBuffer();
+		const hash = await computeHash(buffer);
+		const key = `covers/${hash}.${COVER_MIME_TO_EXT[contentType]}`;
+		const existing = await deps.r2.head(key);
+		if (!existing) {
+			await deps.r2.put(key, buffer, {
+				httpMetadata: { contentType }
+			});
+		}
+		return key;
+	};
+
 	return {
 		listTracks: async (input) => {
 			if (input.query.includePending && !input.isEditor) {
 				throw apiError(403, 'insufficient_role', 'Editor role required to view pending uploads.');
 			}
 
-			return deps.tracksRepository.listTracks({
+			const offset = input.query.cursor ? decodeTrackOffset(input.query.cursor, input.query) : 0;
+			const page = await deps.tracksRepository.listTracks({
 				tenantId: input.tenantId,
 				q: input.query.q || undefined,
-				includePending: input.query.includePending
+				includePending: input.query.includePending,
+				sort: input.query.sort,
+				limit: input.query.limit,
+				offset
 			});
+
+			return {
+				items: page.items,
+				nextCursor: page.hasMore
+					? encodeTrackCursor(input.query, offset + input.query.limit)
+					: null
+			};
 		},
 
 		getTrack: async (trackId, tenantId) => {
@@ -165,6 +209,7 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 				});
 			}
 
+			const coverR2Key = input.coverFile ? await storeCover(input.coverFile) : null;
 			const trackId = createId('trk_') as Id<'track'>;
 			const title = input.metadata.title || deriveTitleFromFilename(input.file.name);
 			const now_ = now();
@@ -180,6 +225,7 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 				sizeBytes: input.file.size,
 				audioHash: hash,
 				audioR2Key: r2Key,
+				coverR2Key,
 				now: now_
 			});
 
@@ -267,6 +313,20 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 			return deps.tracksRepository.softDelete(trackId, tenantId, now());
 		},
 
+		getCover: async (input) => {
+			const track = await deps.tracksRepository.findRowById(input.trackId, input.tenantId);
+			if (!track?.coverR2Key) {
+				throw apiError(404, 'cover_not_found', 'Cover image not found.');
+			}
+
+			const object = await deps.r2.get(track.coverR2Key);
+			if (!object) {
+				throw apiError(404, 'cover_not_found', 'Cover image not found.');
+			}
+
+			return object;
+		},
+
 		getStream: async (input) => {
 			const track = await deps.tracksRepository.findRowById(input.trackId, input.tenantId);
 			if (!track) {
@@ -295,6 +355,47 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 	};
 }
 
+type TrackCursorPayload = {
+	v: 1;
+	q: string | null;
+	includePending: boolean;
+	sort: TrackQuery['sort'];
+	offset: number;
+};
+
+function encodeTrackCursor(query: TrackQuery, offset: number): string {
+	return encodeBase64Cursor({
+		v: 1,
+		q: query.q ?? null,
+		includePending: query.includePending,
+		sort: query.sort,
+		offset
+	} satisfies TrackCursorPayload);
+}
+
+function decodeTrackOffset(cursor: string, query: TrackQuery): number {
+	let payload: TrackCursorPayload;
+	try {
+		payload = decodeBase64Cursor<TrackCursorPayload>(cursor);
+	} catch {
+		throw validationError({ cursor: 'Invalid cursor.' });
+	}
+
+	const matchesQuery =
+		payload.v === 1 &&
+		payload.q === (query.q ?? null) &&
+		payload.includePending === query.includePending &&
+		payload.sort === query.sort &&
+		Number.isInteger(payload.offset) &&
+		payload.offset >= 0;
+
+	if (!matchesQuery) {
+		throw validationError({ cursor: 'Invalid cursor.' });
+	}
+
+	return payload.offset;
+}
+
 export function createTracksServiceForDb(db: Db, r2: R2Bucket): TracksService {
 	return createTracksService({
 		tracksRepository: createTracksRepository(db),
@@ -318,6 +419,15 @@ function bufferToHex(bytes: Uint8Array): string {
 function getExt(name: string): string {
 	const i = name.lastIndexOf('.');
 	return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
+}
+
+function resolveCoverContentType(file: UploadFile): string {
+	if (SUPPORTED_COVER_MIME_TYPES.has(file.type)) return file.type;
+	throw apiError(
+		415,
+		'unsupported_media_type',
+		`Cover image format ${file.type || 'unknown'} is not supported.`
+	);
 }
 
 function resolveContentType(file: UploadFile): string {

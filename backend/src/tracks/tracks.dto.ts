@@ -36,13 +36,45 @@ export const createTrackInputSchema = z.object({
 
 export type CreateTrackInput = z.infer<typeof createTrackInputSchema>;
 
+export const uploadTrackFormSchema = z.object({
+	file: z.instanceof(File),
+	cover: z.instanceof(File).optional(),
+	title: z.string().trim().min(1).optional(),
+	artistNames: z
+		.union([z.string(), z.array(z.string())])
+		.optional()
+		.transform((value) => {
+			const values = Array.isArray(value) ? value : value ? [value] : [];
+			return values.map((artist) => artist.trim()).filter((artist) => artist.length > 0);
+		}),
+	album: z.string().trim().min(1).optional()
+});
+
+export type UploadTrackFormInput = z.infer<typeof uploadTrackFormSchema>;
+
+export const trackSortSchema = z.enum([
+	'createdAt:asc',
+	'createdAt:desc',
+	'title:asc',
+	'title:desc',
+	'album:asc',
+	'album:desc',
+	'durationMs:asc',
+	'durationMs:desc'
+]);
+
+export type TrackSort = z.infer<typeof trackSortSchema>;
+
 export const trackQuerySchema = z.object({
 	q: z.string().optional(),
 	includePending: z
 		.preprocess(
 			(v) => (v === 'true' ? true : v === 'false' ? false : v),
 			z.boolean().default(false)
-		)
+		),
+	sort: trackSortSchema.default('createdAt:desc'),
+	limit: z.coerce.number().int().min(1).max(200).default(100),
+	cursor: z.string().optional()
 });
 
 export type TrackQuery = z.infer<typeof trackQuerySchema>;

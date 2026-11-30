@@ -12,6 +12,7 @@ export type ApiErrorCode =
 	| 'user_not_found'
 	| 'tenant_not_found'
 	| 'track_not_found'
+	| 'cover_not_found'
 	| 'queue_item_not_found'
 	| 'artist_not_found'
 	| 'playlist_not_found'

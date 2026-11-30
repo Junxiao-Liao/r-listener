@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, like, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { Id } from '../shared/shared.type';
 import { createId } from '../shared/id';
@@ -8,6 +8,7 @@ import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
 import { toTrackDto } from './tracks.dto';
 import { tracks } from './tracks.orm';
 import type { LyricsStatus, TrackDto, TrackStatus } from './tracks.type';
+import type { TrackSort } from './tracks.dto';
 
 export type TrackRow = typeof tracks.$inferSelect;
 
@@ -15,10 +16,14 @@ export type ListTracksInput = {
 	tenantId: Id<'tenant'>;
 	q?: string | undefined;
 	includePending: boolean;
+	sort: TrackSort;
+	limit: number;
+	offset: number;
 };
 
 export type ListTracksResult = {
 	items: TrackDto[];
+	hasMore: boolean;
 };
 
 export type TracksRepository = {
@@ -44,6 +49,7 @@ export type CreateTrackInput = {
 	sizeBytes: number;
 	audioHash: string;
 	audioR2Key: string;
+	coverR2Key: string | null;
 	now: Date;
 };
 
@@ -102,13 +108,27 @@ export function createTracksRepository(db: Db): TracksRepository {
 				)`)!);
 			}
 
+			const sortColumns = {
+				createdAt: tracks.createdAt,
+				title: tracks.title,
+				album: tracks.album,
+				durationMs: tracks.durationMs
+			} as const;
+			const [sortField, sortDirection] = input.sort.split(':') as [
+				keyof typeof sortColumns,
+				'asc' | 'desc'
+			];
+			const sortColumn = sortColumns[sortField];
 			const rows = await db
 				.select()
 				.from(tracks)
 				.where(and(...conditions))
-				.orderBy(asc(tracks.id));
+				.orderBy(sortDirection === 'asc' ? asc(sortColumn) : desc(sortColumn), asc(tracks.id))
+				.limit(input.limit + 1)
+				.offset(input.offset);
+			const pageRows = rows.slice(0, input.limit);
 
-			return { items: await toDtos(rows) };
+			return { items: await toDtos(pageRows), hasMore: rows.length > input.limit };
 		},
 
 		findById: async (trackId, tenantId) => {
@@ -254,7 +274,11 @@ export function createTracksRepository(db: Db): TracksRepository {
 
 	async function toDtos(rows: TrackRow[]): Promise<TrackDto[]> {
 		const artistMap = await loadArtistsByTrackIds(db, rows.map((row) => row.id));
-		return rows.map((row) => toTrackDto(row, null, artistMap.get(row.id) ?? []));
+		return rows.map((row) => toTrackDto(row, trackCoverUrl(row), artistMap.get(row.id) ?? []));
+	}
+
+	function trackCoverUrl(row: TrackRow): string | null {
+		return row.coverR2Key ? `/api/tracks/${row.id}/cover` : null;
 	}
 
 	async function replaceTrackArtists(
