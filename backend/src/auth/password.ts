@@ -31,7 +31,7 @@ export function isPbkdf2PasswordHash(encoded: string): boolean {
 
 async function pbkdf2Sha256(
 	password: string,
-	salt: Uint8Array,
+	salt: Uint8Array<ArrayBuffer>,
 	iterations: number
 ): Promise<Uint8Array> {
 	const keyMaterial = await crypto.subtle.importKey(
@@ -81,7 +81,7 @@ function bytesToHex(bytes: Uint8Array): string {
 	return hex;
 }
 
-function hexToBytes(hex: string): Uint8Array | null {
+function hexToBytes(hex: string): Uint8Array<ArrayBuffer> | null {
 	if (hex.length === 0 || hex.length % 2 !== 0 || !/^[a-f0-9]+$/i.test(hex)) return null;
 	const bytes = new Uint8Array(hex.length / 2);
 	for (let i = 0; i < bytes.length; i++) {

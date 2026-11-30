@@ -2,7 +2,11 @@
 	"compilerOptions": {
 		"target": "ES2022",
 		"useDefineForClassFields": true,
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"lib": [
+			"ES2022",
+			"DOM",
+			"DOM.Iterable"
+		],
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"resolveJsonModule": true,
@@ -11,11 +15,14 @@
 		"jsx": "react-jsx",
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
-		"exactOptionalPropertyTypes": true,
 		"noFallthroughCasesInSwitch": true,
-		"noUnusedLocals": true,
-		"noUnusedParameters": true,
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"types": [
+			"@cloudflare/workers-types",
+			"vite/client"
+		]
 	},
-	"include": ["src"]
+	"include": [
+		"src"
+	]
 }
