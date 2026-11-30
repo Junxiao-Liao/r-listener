@@ -5,6 +5,7 @@ import { PlaceholderPage } from './features/placeholder/PlaceholderPage';
 import { DesignGallery } from './features/design/DesignGallery';
 import { SigninPage } from './features/auth/SigninPage';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
+import { LibraryPage } from './features/library/LibraryPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -28,7 +29,7 @@ export const router = createBrowserRouter([
 		),
 		children: [
 			{ index: true, element: page('Home') },
-			{ path: 'library', element: page('Library') },
+			{ path: 'library', element: <LibraryPage /> },
 			{ path: 'library/:trackId', element: page('Track') },
 			{ path: 'artists', element: page('Artists') },
 			{ path: 'artists/:artistId', element: page('Artist') },
