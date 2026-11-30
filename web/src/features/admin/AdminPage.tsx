@@ -1,0 +1,152 @@
+import { useMemo, useState } from 'react';
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, List, ListItem, ListItemText, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
+import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
+import { useTranslation } from 'react-i18next';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { QueryState } from '../../components/QueryState';
+import { TrackListSkeleton } from '../../components/skeletons';
+import { formatDuration } from '../../components/player/format';
+import { useAdminBulkDeleteTracksMutation, useAdminCreateTenantMutation, useAdminCreateUserMutation, useAdminDeleteTenantMutation, useAdminDeleteUserMutation, useAdminResetPasswordMutation, useAdminTenantsQuery, useAdminTracksQuery, useAdminUpdateTenantMutation, useAdminUpdateUserMutation, useAdminUsersQuery } from '../../queries/admin';
+
+export function AdminPage() {
+	const { t } = useTranslation();
+	const [tab, setTab] = useState(0);
+	const [filter, setFilter] = useState('');
+	const q = useDebouncedValue(filter.trim());
+	const users = useAdminUsersQuery(q);
+	const tenants = useAdminTenantsQuery(q);
+	const tracks = useAdminTracksQuery(q);
+	const createUser = useAdminCreateUserMutation();
+	const updateUser = useAdminUpdateUserMutation();
+	const deleteUser = useAdminDeleteUserMutation();
+	const resetPassword = useAdminResetPasswordMutation();
+	const createTenant = useAdminCreateTenantMutation();
+	const updateTenant = useAdminUpdateTenantMutation();
+	const deleteTenant = useAdminDeleteTenantMutation();
+	const bulkDeleteTracks = useAdminBulkDeleteTracksMutation();
+	const [createUserOpen, setCreateUserOpen] = useState(false);
+	const [createTenantOpen, setCreateTenantOpen] = useState(false);
+	const [resetUserId, setResetUserId] = useState<string | null>(null);
+	const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
+	const [userForm, setUserForm] = useState({ username: '', password: '', isAdmin: false });
+	const [tenantForm, setTenantForm] = useState({ name: '', ownerUserId: '' });
+	const [password, setPassword] = useState('');
+	const userItems = useMemo(() => users.data?.pages.flatMap((page) => page.items) ?? [], [users.data]);
+	const tenantItems = useMemo(() => tenants.data?.pages.flatMap((page) => page.items) ?? [], [tenants.data]);
+	const trackItems = useMemo(() => tracks.data?.pages.flatMap((page) => page.items) ?? [], [tracks.data]);
+	const activeQuery = tab === 0 ? users : tab === 1 ? tenants : tracks;
+	const error = createUser.error ?? updateUser.error ?? deleteUser.error ?? resetPassword.error ?? createTenant.error ?? updateTenant.error ?? deleteTenant.error ?? bulkDeleteTracks.error;
+
+	return (
+		<Stack spacing={3}>
+			<Box sx={{ display: 'flex', gap: 2, alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' } }}>
+				<Box sx={{ flex: 1 }}><Typography variant="h4">{t('nav_admin')}</Typography></Box>
+				<TextField label={t('admin_search')} value={filter} onChange={(event) => setFilter(event.target.value)} sx={{ width: { xs: '100%', md: 320 } }} />
+			</Box>
+			{error ? <Alert severity="error">{error.message}</Alert> : null}
+			<Tabs value={tab} onChange={(_, value) => setTab(value)}>
+				<Tab label={t('admin_users_tab')} />
+				<Tab label={t('admin_tenants_tab')} />
+				<Tab label={t('admin_tracks_tab')} />
+			</Tabs>
+			{tab === 0 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateUserOpen(true)}>Create user</Button> : null}
+			{tab === 1 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateTenantOpen(true)}>{t('admin_create_tenant')}</Button> : null}
+			{tab === 2 && selectedTracks.size > 0 ? (
+				<Button color="error" variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={bulkDeleteTracks.isPending} onClick={() => void bulkDeleteTracks.mutateAsync(Array.from(selectedTracks)).then(() => setSelectedTracks(new Set()))}>
+					{t('admin_tracks_delete')} ({selectedTracks.size})
+				</Button>
+			) : null}
+			<QueryState isPending={activeQuery.isPending} isError={activeQuery.isError} error={activeQuery.error} data={activeQuery.data} loading={<TrackListSkeleton rows={8} />} onRetry={() => void activeQuery.refetch()}>
+				{() => tab === 0 ? (
+					<List>
+						{userItems.map((user) => (
+							<ListItem key={user.id} secondaryAction={
+								<Stack direction="row">
+									<IconButton onClick={() => { setResetUserId(user.id); setPassword(''); }}><KeyRoundedIcon /></IconButton>
+									<IconButton onClick={() => updateUser.mutate({ id: user.id, isActive: !user.isActive })}><EditRoundedIcon /></IconButton>
+									<IconButton color="error" onClick={() => deleteUser.mutate(user.id)}><DeleteOutlineRoundedIcon /></IconButton>
+								</Stack>
+							}>
+								<ListItemText
+									primary={<>{user.username} {user.isAdmin ? <Chip size="small" color="primary" label="admin" /> : null} {!user.isActive ? <Chip size="small" label="inactive" /> : null}</>}
+									secondary={t('admin_user_summary', { count: user.workspaceCount, status: user.isActive ? t('admin_user_status_active') : t('admin_user_status_inactive') })}
+								/>
+							</ListItem>
+						))}
+					</List>
+				) : tab === 1 ? (
+					<List>
+						{tenantItems.map((tenant) => (
+							<ListItem key={tenant.id} secondaryAction={
+								<Stack direction="row">
+									<IconButton onClick={() => {
+										const name = window.prompt('Workspace name', tenant.name);
+										if (name?.trim()) updateTenant.mutate({ id: tenant.id, name: name.trim() });
+									}}><EditRoundedIcon /></IconButton>
+									<IconButton color="error" onClick={() => deleteTenant.mutate(tenant.id)}><DeleteOutlineRoundedIcon /></IconButton>
+								</Stack>
+							}>
+								<ListItemText primary={tenant.name} secondary={t('admin_tenant_summary', { members: tenant.memberCount, tracks: tenant.trackCount })} />
+							</ListItem>
+						))}
+					</List>
+				) : (
+					<List>
+						{trackItems.map((track) => (
+							<ListItem key={track.id}>
+								<Checkbox checked={selectedTracks.has(track.id)} onChange={(event) => setSelectedTracks((current) => {
+									const next = new Set(current);
+									if (event.target.checked) next.add(track.id);
+									else next.delete(track.id);
+									return next;
+								})} />
+								<ListItemText
+									primary={<>{track.title} {track.isDeleted ? <Chip size="small" color="error" label={t('admin_track_soft_deleted')} /> : null}</>}
+									secondary={`${track.tenantName} · ${track.artists.map((artist) => artist.name).join(', ')} · ${formatDuration(track.durationMs)} · ${Math.round(track.sizeBytes / 1024 / 1024 * 10) / 10} MB`}
+								/>
+							</ListItem>
+						))}
+					</List>
+				)}
+			</QueryState>
+			{activeQuery.hasNextPage ? <Button onClick={() => void activeQuery.fetchNextPage()} disabled={activeQuery.isFetchingNextPage}>{t('admin_load_more')}</Button> : null}
+			<Dialog open={createUserOpen} onClose={() => setCreateUserOpen(false)}>
+				<DialogTitle>Create user</DialogTitle>
+				<DialogContent>
+					<Stack spacing={2} sx={{ pt: 1, minWidth: 320 }}>
+						<TextField label={t('settings_username')} value={userForm.username} onChange={(event) => setUserForm({ ...userForm, username: event.target.value })} />
+						<TextField label="Password" type="password" value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} />
+						<FormControlLabel control={<Checkbox checked={userForm.isAdmin} onChange={(event) => setUserForm({ ...userForm, isAdmin: event.target.checked })} />} label="Platform admin" />
+					</Stack>
+				</DialogContent>
+				<DialogActions>
+					<Button onClick={() => setCreateUserOpen(false)}>{t('action_cancel')}</Button>
+					<Button variant="contained" disabled={!userForm.username || !userForm.password || createUser.isPending} onClick={() => void createUser.mutateAsync(userForm).then(() => setCreateUserOpen(false))}>{t('admin_create')}</Button>
+				</DialogActions>
+			</Dialog>
+			<Dialog open={createTenantOpen} onClose={() => setCreateTenantOpen(false)}>
+				<DialogTitle>{t('admin_create_tenant')}</DialogTitle>
+				<DialogContent>
+					<Stack spacing={2} sx={{ pt: 1, minWidth: 320 }}>
+						<TextField label={t('admin_tenant_name')} value={tenantForm.name} onChange={(event) => setTenantForm({ ...tenantForm, name: event.target.value })} />
+						<TextField label={t('admin_owner_user_id')} value={tenantForm.ownerUserId} onChange={(event) => setTenantForm({ ...tenantForm, ownerUserId: event.target.value })} />
+					</Stack>
+				</DialogContent>
+				<DialogActions>
+					<Button onClick={() => setCreateTenantOpen(false)}>{t('action_cancel')}</Button>
+					<Button variant="contained" disabled={!tenantForm.name.trim() || !tenantForm.ownerUserId.trim() || createTenant.isPending} onClick={() => void createTenant.mutateAsync({ name: tenantForm.name.trim(), ownerUserId: tenantForm.ownerUserId.trim() }).then(() => setCreateTenantOpen(false))}>{t('admin_create')}</Button>
+				</DialogActions>
+			</Dialog>
+			<Dialog open={resetUserId !== null} onClose={() => setResetUserId(null)}>
+				<DialogTitle>{t('admin_reset_password')}</DialogTitle>
+				<DialogContent><TextField fullWidth type="password" label="New password" value={password} onChange={(event) => setPassword(event.target.value)} sx={{ mt: 1, minWidth: 300 }} /></DialogContent>
+				<DialogActions>
+					<Button onClick={() => setResetUserId(null)}>{t('action_cancel')}</Button>
+					<Button variant="contained" disabled={!password || resetPassword.isPending} onClick={() => { if (resetUserId) void resetPassword.mutateAsync({ id: resetUserId, newPassword: password }).then(() => setResetUserId(null)); }}>{t('admin_save')}</Button>
+				</DialogActions>
+			</Dialog>
+		</Stack>
+	);
+}
