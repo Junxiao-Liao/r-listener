@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { BackendEnv } from '../app.type';
@@ -6,7 +7,8 @@ import {
 	ApiError,
 	apiError,
 	formatApiError,
-	internalError
+	internalError,
+	validationError
 } from './api-error';
 import type { ApiErrorBody } from './api-error.type';
 
@@ -72,6 +74,16 @@ export function registerErrorHandlers(app: Hono<BackendEnv>): void {
 	app.onError((error, c) => {
 		if (error instanceof ApiError) {
 			return c.json(formatApiError(error), error.status as ContentfulStatusCode);
+		}
+
+		if (error instanceof HTTPException) {
+			if (error.status === 400 && error.message === 'Malformed JSON in request body') {
+				return c.json(
+					formatApiError(validationError({ _: 'Request body must be valid JSON.' })),
+					400
+				);
+			}
+			return error.getResponse();
 		}
 
 		logUnexpectedError(error, c);

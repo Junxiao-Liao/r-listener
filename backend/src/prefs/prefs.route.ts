@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { BackendEnv as Env } from '../app.type';
 import type { Db } from '../db';
-import { parseJsonBody } from '../http/validation';
+import { jsonValidator } from '../http/validation';
 import { requireSession } from '../middleware/middleware.guard';
 import { createPrefsRepository } from './prefs.repository';
 import { createPrefsService, type PrefsService } from './prefs.service';
@@ -12,22 +12,18 @@ export type PrefsRouteDeps = {
 };
 
 export function createPrefsRoute(deps: PrefsRouteDeps = {}) {
-	const route = new Hono<Env>();
 	const serviceFactory =
 		deps.createPrefsService ?? ((db: Db) => createPrefsService(createPrefsRepository(db)));
 
-	route.get('/me/preferences', requireSession(), async (c) => {
-		const service = serviceFactory(c.var.db);
-		return c.json(await service.getPreferences(c.var.session.user.id));
-	});
-
-	route.patch('/me/preferences', requireSession(), async (c) => {
-		const patch = await parseJsonBody(c, preferencesPatchSchema);
-		const service = serviceFactory(c.var.db);
-		return c.json(await service.updatePreferences(c.var.session.user.id, patch));
-	});
-
-	return route;
+	return new Hono<Env>()
+		.get('/me/preferences', requireSession(), async (c) => {
+			const service = serviceFactory(c.var.db);
+			return c.json(await service.getPreferences(c.var.session.user.id));
+		})
+		.patch('/me/preferences', requireSession(), jsonValidator(preferencesPatchSchema), async (c) => {
+			const service = serviceFactory(c.var.db);
+			return c.json(await service.updatePreferences(c.var.session.user.id, c.req.valid('json')));
+		});
 }
 
 export const prefsRoute = createPrefsRoute();
