@@ -66,7 +66,7 @@ bash scripts/dev.sh
 │       ├── lib/       # API client (TanStack Query hooks)
 │       └── shared/    # Player, i18n, UI components
 ├── scripts/           # dev.sh, deploy.sh, init.sh
-└── docs/              # API reference, DB schema, overview
+└── tmp/               # temporary working artifacts
 ```
 
 ## Commands

@@ -5,16 +5,14 @@
     - HOFs.
     - Make modules self-contained and orthogonal. Split into small pieces with one responsibility.
 - TDD (Test driven dev). Write tests first, as complete as possible.
+- Zero comments in code. Names, types, tests, and module boundaries carry the meaning.
 
 # General
 
 - Git: always commit with details, never with agent attributions.
+- Plans are temporary working artifacts. Keep them in `tmp/`, treat them as single-use, and never promote them into documentation.
+- Do not maintain a `docs/` tree or parallel API/schema manuals. The typed backend contract, schema migrations, tests, and self-explanatory code are the canonical references.
 
-# Docs
+# Migration State
 
-See `./docs/`
-
-When you add or change a route, update `./docs/api-reference.md`.
-When you add or change a table, update `./docs/database-schema.md`.
-When you add or change a script, update `./docs/scripts.md`.
-When the architecture or stack changes, update `./docs/overview.md`.
+The repository is migrating from the legacy SvelteKit frontend in `frontend/` to a React + MUI + Zustand frontend in `web/`, while the Hono backend contract is redesigned as typed RPC. Keep legacy `frontend/` working until cutover, but do not expand it. Update this file at cutover to describe only the final stack.
