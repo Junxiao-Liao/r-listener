@@ -18,7 +18,3 @@ When you add or change a route, update `./docs/api-reference.md`.
 When you add or change a table, update `./docs/database-schema.md`.
 When you add or change a script, update `./docs/scripts.md`.
 When the architecture or stack changes, update `./docs/overview.md`.
-
-# Files
-
-See `./FILE_TREE.md`
