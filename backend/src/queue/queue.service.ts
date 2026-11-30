@@ -208,7 +208,7 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				id: item.itemId
 					? (item.itemId as Id<'queue_item'>)
 					: (createId('qi_') as Id<'queue_item'>),
-				isNew: !item.itemId
+				isNew: !item.itemId || !existingById.has(item.itemId as Id<'queue_item'>)
 			}));
 
 			const trackIds = [...new Set(input.input.items.map((item) => item.trackId as Id<'track'>))];
@@ -217,12 +217,6 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				if (!track) throw apiError(404, 'track_not_found', 'Track not found.');
 				if ((track.status as TrackStatus) !== 'ready') {
 					throw apiError(409, 'track_not_ready', 'Track is not ready to be queued.');
-				}
-			}
-
-			for (const entry of entries) {
-				if (!entry.isNew && !existingById.has(entry.id)) {
-					throw apiError(404, 'queue_item_not_found', 'Queue item not found.');
 				}
 			}
 
@@ -239,6 +233,13 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				}
 			}
 
+			await deps.queueRepository.clearCurrent({
+				userId: input.userId,
+				tenantId: input.tenantId,
+				exceptItemId: null,
+				now: stamp
+			});
+
 			const newItems = entries
 				.filter((entry) => entry.isNew)
 				.map((entry) => ({
@@ -247,25 +248,11 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 					tenantId: input.tenantId,
 					trackId: entry.item.trackId as Id<'track'>,
 					positionFrac: entry.index + 1,
-					isCurrent: entry.item.isCurrent,
+					isCurrent: false,
 					addedAt: stamp,
 					updatedAt: stamp
 				}));
 			await deps.queueRepository.insertManyItems({ items: newItems });
-
-			for (const entry of entries) {
-				if (entry.isNew) continue;
-				const current = existingById.get(entry.id);
-				if (current && current.row.isCurrent !== entry.item.isCurrent) {
-					await deps.queueRepository.updateItem({
-						userId: input.userId,
-						tenantId: input.tenantId,
-						itemId: entry.id,
-						set: { isCurrent: entry.item.isCurrent },
-						now: stamp
-					});
-				}
-			}
 
 			await deps.queueRepository.setPositions({
 				userId: input.userId,
@@ -273,6 +260,17 @@ export function createQueueService(deps: QueueServiceDependencies): QueueService
 				updates: entries.map((entry) => ({ id: entry.id, positionFrac: entry.index + 1 })),
 				now: stamp
 			});
+
+			const currentEntry = entries.find((entry) => entry.item.isCurrent);
+			if (currentEntry) {
+				await deps.queueRepository.updateItem({
+					userId: input.userId,
+					tenantId: input.tenantId,
+					itemId: currentEntry.id,
+					set: { isCurrent: true },
+					now: stamp
+				});
+			}
 
 			return loadState(input);
 		},

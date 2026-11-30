@@ -178,7 +178,7 @@ export function createTracksRoute(deps: TracksRouteDeps = {}) {
 				rangeHeader: c.req.header('Range')
 			});
 
-			if (object.range) {
+			if (c.req.header('Range') && object.range) {
 				const range = object.range as { offset: number; length?: number };
 				const rangeStart = range.offset;
 				const rangeEnd = range.length ? range.offset + range.length - 1 : object.size - 1;

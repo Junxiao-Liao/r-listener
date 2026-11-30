@@ -161,6 +161,7 @@ export function createTracksRepository(db: Db): TracksRepository {
 				sizeBytes: input.sizeBytes,
 				audioHash: input.audioHash,
 				audioR2Key: input.audioR2Key,
+				coverR2Key: input.coverR2Key,
 				status: 'pending',
 				lyricsStatus: 'none',
 				createdAt: input.now,
