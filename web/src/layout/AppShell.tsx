@@ -38,6 +38,8 @@ import { useTranslation } from 'react-i18next';
 import { BrandMark } from '../brand/BrandMark';
 import { useSessionQuery, useSignoutMutation, useSwitchTenantMutation } from '../queries/session';
 import { TenantGate } from './TenantGate';
+import { PlayerAudio } from '../components/player/PlayerAudio';
+import { useServerQueueBootstrap } from '../queries/queue';
 
 const navItems = [
 	{ to: '/', labelKey: 'nav_home', icon: HomeRoundedIcon },
@@ -48,6 +50,7 @@ const navItems = [
 ] as const;
 
 export function AppShell() {
+	useServerQueueBootstrap();
 	const { t } = useTranslation();
 	const theme = useTheme();
 	const navigate = useNavigate();
@@ -69,6 +72,7 @@ export function AppShell() {
 
 	return (
 		<Box sx={{ minHeight: '100dvh', display: 'flex' }}>
+			<PlayerAudio />
 			{desktop ? (
 				<Box
 					component="nav"
