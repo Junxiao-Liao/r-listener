@@ -20,9 +20,10 @@ export type PlayerStore = {
 	shuffle: boolean;
 	autoPlayNext: boolean;
 	pendingPlay: boolean;
+	pendingSeekMs: number | null;
 	lastError: string | null;
-	playTracks(tracks: TrackDto[], startIndex?: number): void;
-	setQueue(tracks: TrackDto[], startIndex?: number, autoplay?: boolean): void;
+	playTracks(tracks: TrackDto[], startIndex?: number, startPositionMs?: number): void;
+	setQueue(tracks: TrackDto[], startIndex?: number, autoplay?: boolean, startPositionMs?: number): void;
 	enqueueTracks(tracks: TrackDto[], position?: 'next' | 'end'): void;
 	playItem(itemId: string): void;
 	removeItem(itemId: string): void;
@@ -91,13 +92,14 @@ export const usePlayerStore = create<PlayerStore>()(
 				shuffle: false,
 				autoPlayNext: true,
 				pendingPlay: false,
+				pendingSeekMs: null,
 				lastError: null,
 
-				playTracks: (tracks, startIndex = 0) => get().setQueue(tracks, startIndex, true),
+				playTracks: (tracks, startIndex = 0, startPositionMs?: number) => get().setQueue(tracks, startIndex, true, startPositionMs),
 
-				setQueue: (tracks, startIndex = 0, autoplay = true) => {
+				setQueue: (tracks, startIndex = 0, autoplay = true, startPositionMs?: number) => {
 					const queue = makeItems(tracks);
-					set({ queue, currentItemId: null, positionMs: 0, durationMs: 0, lastError: null });
+					set({ queue, currentItemId: null, positionMs: 0, durationMs: 0, pendingSeekMs: startPositionMs ?? null, lastError: null });
 					transitionTo(Math.max(0, Math.min(startIndex, queue.length - 1)), autoplay && queue.length > 0);
 				},
 
@@ -415,6 +417,11 @@ export function attachPlayerAudio(element: HTMLAudioElement) {
 	};
 	const onDurationChange = () => {
 		const durationMs = Number.isFinite(element.duration) ? element.duration * 1000 : 0;
+		const pendingSeekMs = usePlayerStore.getState().pendingSeekMs;
+		if (pendingSeekMs !== null && durationMs > 0) {
+			element.currentTime = Math.min(pendingSeekMs, durationMs) / 1000;
+			usePlayerStore.setState({ positionMs: pendingSeekMs, pendingSeekMs: null });
+		}
 		usePlayerStore.setState({ durationMs });
 		updateMediaSession(getCurrentItem(), durationMs, usePlayerStore.getState().positionMs);
 	};
