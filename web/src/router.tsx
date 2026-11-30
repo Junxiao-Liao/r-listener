@@ -7,6 +7,7 @@ import { SigninPage } from './features/auth/SigninPage';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LibraryPage } from './features/library/LibraryPage';
 import { HomePage } from './features/home/HomePage';
+import { SearchPage } from './features/search/SearchPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -36,7 +37,7 @@ export const router = createBrowserRouter([
 			{ path: 'artists/:artistId', element: page('Artist') },
 			{ path: 'playlists', element: page('Playlists') },
 			{ path: 'playlists/:playlistId', element: page('Playlist') },
-			{ path: 'search', element: page('Search') },
+			{ path: 'search', element: <SearchPage /> },
 			{ path: 'upload', element: page('Upload') },
 			{ path: 'settings', element: page('Settings') },
 			{ path: 'settings/change-password', element: <ChangePasswordPage /> },
