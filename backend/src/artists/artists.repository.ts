@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import type { Id } from '../shared/shared.type';
 import { tracks } from '../tracks/tracks.orm';
 import type { TrackStatus } from '../tracks/tracks.type';
-import { toTrackDto } from '../tracks/tracks.dto';
+import { coverUrlForTrack, toTrackDto } from '../tracks/tracks.dto';
 import { toArtistAggregateDto, toArtistDto } from './artists.dto';
 import { artists, trackArtists } from './artists.orm';
 import type { ArtistAggregateDto, ArtistTrackListResult, ListArtistsResult } from './artists.type';
@@ -97,7 +97,7 @@ export function createArtistsRepository(db: Db): ArtistsRepository {
 			const artistMap = await loadArtistsByTrackIds(db, rows.map((r) => r.tracks.id));
 
 			const result: ArtistTrackListResult = {
-				items: rows.map((r) => toTrackDto(r.tracks, null, artistMap.get(r.tracks.id) ?? []))
+				items: rows.map((r) => toTrackDto(r.tracks, coverUrlForTrack(r.tracks), artistMap.get(r.tracks.id) ?? []))
 			};
 
 			return result;

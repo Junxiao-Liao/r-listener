@@ -66,7 +66,6 @@ export function createAuthService(deps: AuthServiceDependencies): AuthService {
 			}
 
 			const tenants = await deps.tenantsRepository.listActiveMembershipsForUser(user.id);
-			const suggestedTenantId = selectSuggestedTenant(user.lastActiveTenantId, tenants);
 			const boundTenantId = tenants.length === 1 ? tenants[0]!.tenantId : null;
 			const session = await deps.authRepository.createSession({
 				userId: user.id,
@@ -81,7 +80,7 @@ export function createAuthService(deps: AuthServiceDependencies): AuthService {
 				user: toPublicUser(user),
 				tenants,
 				preferences,
-				activeTenantId: suggestedTenantId,
+				activeTenantId: boundTenantId,
 				sessionToken: session.token,
 				sessionExpiresAt: toIso8601(session.expiresAt)
 			};
@@ -101,7 +100,6 @@ export function createAuthService(deps: AuthServiceDependencies): AuthService {
 				throw apiError(403, 'insufficient_role', 'Demo account must be viewer-only.');
 			}
 
-			const suggestedTenantId = selectSuggestedTenant(demoUser.lastActiveTenantId, tenants);
 			const boundTenantId = tenants.length === 1 ? tenants[0]!.tenantId : null;
 			const session = await deps.authRepository.createSession({
 				userId: demoUser.id,
@@ -116,7 +114,7 @@ export function createAuthService(deps: AuthServiceDependencies): AuthService {
 				user: toPublicUser(demoUser),
 				tenants,
 				preferences,
-				activeTenantId: suggestedTenantId,
+				activeTenantId: boundTenantId,
 				sessionToken: session.token,
 				sessionExpiresAt: toIso8601(session.expiresAt)
 			};
@@ -162,7 +160,13 @@ export function createAuthService(deps: AuthServiceDependencies): AuthService {
 				});
 			}
 
-			return { user, activeTenantId: tenantId };
+			return {
+				user: toPublicUser(user),
+				tenants: await deps.tenantsRepository.listActiveMembershipsForUser(user.id),
+				preferences: await deps.prefsService.getPreferences(user.id),
+				activeTenantId: tenantId,
+				sessionExpiresAt: session.sessionExpiresAt
+			};
 		},
 		changePassword: async ({ session, currentPassword, newPassword }) => {
 			const user = await deps.usersRepository.findById(session.user.id);
@@ -208,16 +212,6 @@ export function passwordMeetsPolicy(password: string): boolean {
 		/[^A-Za-z0-9]/.test(password)
 	].filter(Boolean).length;
 	return password.length >= 12 && classes >= 3;
-}
-
-function selectSuggestedTenant(
-	lastActiveTenantId: Id<'tenant'> | null,
-	tenants: { tenantId: Id<'tenant'> }[]
-): Id<'tenant'> | null {
-	if (lastActiveTenantId && tenants.some((tenant) => tenant.tenantId === lastActiveTenantId)) {
-		return lastActiveTenantId;
-	}
-	return tenants[0]?.tenantId ?? null;
 }
 
 function invalidCredentials() {

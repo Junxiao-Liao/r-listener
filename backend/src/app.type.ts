@@ -7,6 +7,8 @@ export type BackendBindings = {
 	ASSETS: Fetcher;
 	SESSION_SECRET: string;
 	ENVIRONMENT?: string;
+	API_RATE_LIMIT_MAX?: string;
+	AUTH_RATE_LIMIT_MAX?: string;
 };
 
 export type BackendVariables = {

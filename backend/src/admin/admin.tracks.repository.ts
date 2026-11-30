@@ -8,7 +8,7 @@ import { encodeBase64Cursor, decodeBase64Cursor } from '../shared/cursor';
 import { createId } from '../shared/id';
 import type { Id } from '../shared/shared.type';
 import { tenants } from '../tenants/tenants.orm';
-import { toTrackDto } from '../tracks/tracks.dto';
+import { coverUrlForTrack, toTrackDto } from '../tracks/tracks.dto';
 import { tracks } from '../tracks/tracks.orm';
 import type { AdminTrackListItemDto, AdminTrackListQuery, AdminTrackDeleteCandidate } from './admin.tracks.type';
 import type { AdminListResponse } from './admin.type';
@@ -76,7 +76,7 @@ export function createAdminTracksRepository(db: Db): AdminTracksRepository {
 
 			return {
 				items: page.map(({ track, tenantName, tenantDeletedAt }) => ({
-					...toTrackDto(track, null, artistMap.get(track.id) ?? []),
+					...toTrackDto(track, coverUrlForTrack(track), artistMap.get(track.id) ?? []),
 					tenantName: tenantName ?? track.tenantId,
 					tenantDeleted: tenantDeletedAt !== null,
 					isDeleted: track.deletedAt !== null,

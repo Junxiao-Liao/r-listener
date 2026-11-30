@@ -107,6 +107,11 @@ export const lyricsInputSchema = z.object({
 
 export type LyricsInput = z.infer<typeof lyricsInputSchema>;
 
+
+export function coverUrlForTrack(track: typeof tracks.$inferSelect): string | null {
+	return track.coverR2Key ? `/api/tracks/${track.id}/cover` : null;
+}
+
 export function toTrackDto(
 	track: typeof tracks.$inferSelect,
 	coverUrl: string | null,

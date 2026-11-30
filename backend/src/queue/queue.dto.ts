@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { fromUnixTimestampSeconds } from '../shared/time';
 import type { Id, Iso8601 } from '../shared/shared.type';
-import { toTrackDto } from '../tracks/tracks.dto';
+import { coverUrlForTrack, toTrackDto } from '../tracks/tracks.dto';
+import type { ArtistDto } from '../artists/artists.type';
 import type { tracks } from '../tracks/tracks.orm';
 import type { queueItems } from './queue.orm';
 import type { QueueItemDto, QueueStateDto } from './queue.type';
@@ -51,6 +52,7 @@ export type TrackRow = typeof tracks.$inferSelect;
 export type QueueItemWithTrack = {
 	row: QueueItemRow;
 	track: TrackRow;
+	artists: ArtistDto[];
 };
 
 export function toQueueItemDto(input: QueueItemWithTrack, position: number): QueueItemDto {
@@ -63,7 +65,7 @@ export function toQueueItemDto(input: QueueItemWithTrack, position: number): Que
 		isCurrent: input.row.isCurrent,
 		addedAt: fromUnixTimestampSeconds(input.row.addedAt),
 		updatedAt: fromUnixTimestampSeconds(input.row.updatedAt),
-		track: toTrackDto(input.track, null)
+		track: toTrackDto(input.track, coverUrlForTrack(input.track), input.artists)
 	};
 }
 

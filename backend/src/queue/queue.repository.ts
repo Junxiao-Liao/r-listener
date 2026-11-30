@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
 import type { Id } from '../shared/shared.type';
 import { tracks } from '../tracks/tracks.orm';
 import type { TrackStatus } from '../tracks/tracks.type';
@@ -99,7 +100,8 @@ export function createQueueRepository(db: Db): QueueRepository {
 				row: r.queue_items as QueueItemRow,
 				track: r.tracks as TrackRow
 			}));
-			return result;
+			const artistMap = await loadArtistsByTrackIds(db, result.map((item) => item.track.id));
+			return result.map((item) => ({ ...item, artists: artistMap.get(item.track.id) ?? [] }));
 		},
 
 		findItem: async (input) => {

@@ -16,7 +16,8 @@ export const enforceAuthRateLimit = () =>
 
 		const result = await c.var.middlewareService.checkAuthRateLimit({
 			ip: getClientIp(c.req.raw.headers),
-			now: new Date()
+			now: new Date(),
+			max: positiveInt(c.env.AUTH_RATE_LIMIT_MAX, 10)
 		});
 
 		if (!result.allowed) {
@@ -55,7 +56,9 @@ export const requireSession = () =>
 			const apiLimitResult = await c.var.middlewareService.checkApiRateLimit({
 				userId: sessionContext.user.id,
 				now: new Date(),
-				...(isDemoUser ? { max: DEMO_API_RATE_LIMIT_MAX } : {})
+				max: isDemoUser
+					? Math.min(DEMO_API_RATE_LIMIT_MAX, positiveInt(c.env.API_RATE_LIMIT_MAX, 60))
+					: positiveInt(c.env.API_RATE_LIMIT_MAX, 60)
 			});
 			if (!apiLimitResult.allowed) {
 				throw apiError(429, 'rate_limited', 'Too many API requests. Try again later.');
@@ -108,6 +111,11 @@ export const requireAdmin = () =>
 
 		await next();
 	});
+
+function positiveInt(value: string | undefined, fallback: number) {
+	const parsed = Number(value);
+	return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 function unauthenticated() {
 	return apiError(401, 'unauthenticated', 'Authentication required.');

@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
 import type { Id, Iso8601 } from '../shared/shared.type';
 import { toIso8601 } from '../shared/time';
 import { tracks } from '../tracks/tracks.orm';
@@ -121,10 +122,12 @@ export function createPlaybackRepository(db: Db): PlaybackRepository {
 			const hasMore = rows.length > input.limit;
 			const sliced = rows.slice(0, input.limit);
 
+			const artistMap = await loadArtistsByTrackIds(db, sliced.map((r) => r.tracks.id));
 			const items = sliced.map((r) =>
 				toRecentTrackDto({
 					playback: r.playback_history as RecentTrackJoinedRow['playback'],
-					track: r.tracks as RecentTrackJoinedRow['track']
+					track: r.tracks as RecentTrackJoinedRow['track'],
+					artists: artistMap.get(r.tracks.id) ?? []
 				})
 			);
 
@@ -155,10 +158,12 @@ export function createPlaybackRepository(db: Db): PlaybackRepository {
 				.orderBy(desc(playbackHistory.lastPlayedAt), desc(playbackHistory.trackId))
 				.limit(input.limit);
 
+			const artistMap = await loadArtistsByTrackIds(db, rows.map((r) => r.tracks.id));
 			const items = rows.map((r) =>
 				toRecentTrackDto({
 					playback: r.playback_history as RecentTrackJoinedRow['playback'],
-					track: r.tracks as RecentTrackJoinedRow['track']
+					track: r.tracks as RecentTrackJoinedRow['track'],
+					artists: artistMap.get(r.tracks.id) ?? []
 				})
 			);
 

@@ -35,6 +35,7 @@ export type TenantAccessResult = {
 export type AuthRateLimitInput = {
 	ip: string;
 	now: Date;
+	max?: number;
 };
 
 export type AuthRateLimitResult = {

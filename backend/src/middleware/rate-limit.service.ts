@@ -21,7 +21,7 @@ export async function checkAuthRateLimit(
 
 	try {
 		const next = await incrementRateLimit(db, key, input.now, AUTH_RATE_LIMIT_WINDOW_SECONDS);
-		return { allowed: next <= AUTH_RATE_LIMIT_MAX };
+		return { allowed: next <= (input.max ?? AUTH_RATE_LIMIT_MAX) };
 	} catch (err) {
 		console.error('checkAuthRateLimit error:', err);
 		throw internalError();

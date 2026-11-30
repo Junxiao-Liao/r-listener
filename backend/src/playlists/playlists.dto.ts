@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { fromUnixTimestampSeconds } from '../shared/time';
-import { toTrackDto } from '../tracks/tracks.dto';
+import { coverUrlForTrack, toTrackDto } from '../tracks/tracks.dto';
+import type { ArtistDto } from '../artists/artists.type';
 import type { tracks } from '../tracks/tracks.orm';
 import type { Id } from '../shared/shared.type';
 import type { playlistTracks, playlists } from './playlists.orm';
@@ -68,6 +69,7 @@ export type TrackRow = typeof tracks.$inferSelect;
 export type PlaylistTrackWithTrack = {
 	row: PlaylistTrackRow;
 	track: TrackRow;
+	artists: ArtistDto[];
 };
 
 export function toPlaylistDto(
@@ -96,7 +98,7 @@ export function toPlaylistTrackDto(
 		trackId: input.row.trackId as Id<'track'>,
 		position,
 		addedAt: fromUnixTimestampSeconds(input.row.addedAt),
-		track: toTrackDto(input.track, null)
+		track: toTrackDto(input.track, coverUrlForTrack(input.track), input.artists)
 	};
 }
 
