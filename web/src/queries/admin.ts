@@ -5,6 +5,8 @@ import { api, parseApiResponse } from '../api/client';
 export type AdminUsersPage = InferResponseType<typeof api.admin.users.$get, 200>;
 export type AdminTenantsPage = InferResponseType<typeof api.admin.tenants.$get, 200>;
 export type AdminTracksPage = InferResponseType<typeof api.admin.tracks.$get, 200>;
+export type AdminMembersPage = InferResponseType<(typeof api.admin.tenants)[':id']['members']['$get'], 200>;
+
 
 export function useAdminUsersQuery(q: string) {
 	return useInfiniteQuery({
@@ -26,6 +28,20 @@ export function useAdminTenantsQuery(q: string) {
 	});
 }
 
+
+export function useAdminTenantMembersQuery(tenantId: string) {
+	return useInfiniteQuery({
+		queryKey: ['admin-tenant-members', tenantId] as const,
+		enabled: tenantId.length > 0,
+		queryFn: ({ pageParam }) =>
+			api.admin.tenants[':id'].members
+				.$get({ param: { id: tenantId }, query: { cursor: pageParam, limit: '100' } })
+				.then((response) => parseApiResponse<AdminMembersPage>(response)),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor ?? undefined
+	});
+}
+
 export function useAdminTracksQuery(q: string) {
 	return useInfiniteQuery({
 		queryKey: ['admin-tracks', q] as const,
@@ -42,6 +58,7 @@ function useAdminInvalidation() {
 		void queryClient.invalidateQueries({ queryKey: ['admin-users'] });
 		void queryClient.invalidateQueries({ queryKey: ['admin-tenants'] });
 		void queryClient.invalidateQueries({ queryKey: ['admin-tracks'] });
+		void queryClient.invalidateQueries({ queryKey: ['admin-tenant-members'] });
 	};
 }
 
@@ -111,6 +128,39 @@ export function useAdminBulkDeleteTracksMutation() {
 	return useMutation({
 		mutationFn: (trackIds: string[]) =>
 			api.admin.tracks['bulk-delete'].$post({ json: { trackIds } }).then((response) => parseApiResponse(response)),
+		onSuccess: invalidate
+	});
+}
+
+export function useAdminCreateMembershipMutation() {
+	const invalidate = useAdminInvalidation();
+	return useMutation({
+		mutationFn: (input: { tenantId: string; userId: string; role: 'owner' | 'member' | 'viewer' }) =>
+			api.admin.tenants[':id'].members
+				.$post({ param: { id: input.tenantId }, json: { userId: input.userId, role: input.role } })
+				.then((response) => parseApiResponse(response)),
+		onSuccess: invalidate
+	});
+}
+
+export function useAdminUpdateMembershipMutation() {
+	const invalidate = useAdminInvalidation();
+	return useMutation({
+		mutationFn: (input: { tenantId: string; userId: string; role: 'owner' | 'member' | 'viewer' }) =>
+			api.admin.tenants[':id'].members[':userId']
+				.$patch({ param: { id: input.tenantId, userId: input.userId }, json: { role: input.role } })
+				.then((response) => parseApiResponse(response)),
+		onSuccess: invalidate
+	});
+}
+
+export function useAdminDeleteMembershipMutation() {
+	const invalidate = useAdminInvalidation();
+	return useMutation({
+		mutationFn: (input: { tenantId: string; userId: string }) =>
+			api.admin.tenants[':id'].members[':userId']
+				.$delete({ param: { id: input.tenantId, userId: input.userId } })
+				.then((response) => parseApiResponse(response)),
 		onSuccess: invalidate
 	});
 }

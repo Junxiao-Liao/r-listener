@@ -3,11 +3,13 @@ import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogConten
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
+import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
 import { formatDuration } from '../../components/player/format';
+import { TenantMembersDialog } from './TenantMembersDialog';
 import { useAdminBulkDeleteTracksMutation, useAdminCreateTenantMutation, useAdminCreateUserMutation, useAdminDeleteTenantMutation, useAdminDeleteUserMutation, useAdminResetPasswordMutation, useAdminTenantsQuery, useAdminTracksQuery, useAdminUpdateTenantMutation, useAdminUpdateUserMutation, useAdminUsersQuery } from '../../queries/admin';
 
 export function AdminPage() {
@@ -28,6 +30,7 @@ export function AdminPage() {
 	const bulkDeleteTracks = useAdminBulkDeleteTracksMutation();
 	const [createUserOpen, setCreateUserOpen] = useState(false);
 	const [createTenantOpen, setCreateTenantOpen] = useState(false);
+	const [membersTenant, setMembersTenant] = useState<(typeof tenantItems)[number] | null>(null);
 	const [resetUserId, setResetUserId] = useState<string | null>(null);
 	const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
 	const [userForm, setUserForm] = useState({ username: '', password: '', isAdmin: false });
@@ -85,6 +88,7 @@ export function AdminPage() {
 										const name = window.prompt('Workspace name', tenant.name);
 										if (name?.trim()) updateTenant.mutate({ id: tenant.id, name: name.trim() });
 									}}><EditRoundedIcon /></IconButton>
+									<IconButton onClick={() => setMembersTenant(tenant)}><GroupRoundedIcon /></IconButton>
 									<IconButton color="error" onClick={() => deleteTenant.mutate(tenant.id)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
@@ -139,6 +143,7 @@ export function AdminPage() {
 					<Button variant="contained" disabled={!tenantForm.name.trim() || !tenantForm.ownerUserId.trim() || createTenant.isPending} onClick={() => void createTenant.mutateAsync({ name: tenantForm.name.trim(), ownerUserId: tenantForm.ownerUserId.trim() }).then(() => setCreateTenantOpen(false))}>{t('admin_create')}</Button>
 				</DialogActions>
 			</Dialog>
+			<TenantMembersDialog tenant={membersTenant} open={membersTenant !== null} onClose={() => setMembersTenant(null)} />
 			<Dialog open={resetUserId !== null} onClose={() => setResetUserId(null)}>
 				<DialogTitle>{t('admin_reset_password')}</DialogTitle>
 				<DialogContent><TextField fullWidth type="password" label="New password" value={password} onChange={(event) => setPassword(event.target.value)} sx={{ mt: 1, minWidth: 300 }} /></DialogContent>
