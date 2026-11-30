@@ -8,6 +8,8 @@ import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LibraryPage } from './features/library/LibraryPage';
 import { HomePage } from './features/home/HomePage';
 import { SearchPage } from './features/search/SearchPage';
+import { ArtistsPage } from './features/artists/ArtistsPage';
+import { ArtistDetailPage } from './features/artists/ArtistDetailPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -33,8 +35,8 @@ export const router = createBrowserRouter([
 			{ index: true, element: <HomePage /> },
 			{ path: 'library', element: <LibraryPage /> },
 			{ path: 'library/:trackId', element: page('Track') },
-			{ path: 'artists', element: page('Artists') },
-			{ path: 'artists/:artistId', element: page('Artist') },
+			{ path: 'artists', element: <ArtistsPage /> },
+			{ path: 'artists/:artistId', element: <ArtistDetailPage /> },
 			{ path: 'playlists', element: page('Playlists') },
 			{ path: 'playlists/:playlistId', element: page('Playlist') },
 			{ path: 'search', element: <SearchPage /> },
