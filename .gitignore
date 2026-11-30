@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+coverage/
+dev-dist/
+.wrangler/
+.svelte-kit/
+.env
+.env.*
+!.env.example
