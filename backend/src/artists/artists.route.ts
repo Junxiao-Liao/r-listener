@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { BackendEnv as Env } from '../app.type';
 import type { Db } from '../db';
-import { parseQuery } from '../http/validation';
+import { queryValidator } from '../http/validation';
 import { requireSession, requireTenant } from '../middleware/middleware.guard';
 import { artistsQuerySchema } from './artists.dto';
 import type { Id } from '../shared/shared.type';
@@ -12,41 +12,36 @@ export type ArtistsRouteDeps = {
 };
 
 export function createArtistsRoute(deps: ArtistsRouteDeps = {}) {
-	const route = new Hono<Env>();
 	const serviceFactory = deps.createArtistsService ?? createArtistsServiceForDb;
 
-	route.get('/artists', requireSession(), requireTenant(), async (c) => {
-		const query = parseQuery(c, artistsQuerySchema);
-		const service = serviceFactory(c.var.db);
-		return c.json(
-			await service.listArtists({
-				tenantId: c.var.session.activeTenantId!,
-				query
-			})
-		);
-	});
-
-	route.get('/artists/:id', requireSession(), requireTenant(), async (c) => {
-		const service = serviceFactory(c.var.db);
-		return c.json(
-			await service.getArtist({
-				tenantId: c.var.session.activeTenantId!,
-				artistId: c.req.param('id') as Id<'artist'>
-			})
-		);
-	});
-
-	route.get('/artists/:id/tracks', requireSession(), requireTenant(), async (c) => {
-		const service = serviceFactory(c.var.db);
-		return c.json(
-			await service.listArtistTracks({
-				tenantId: c.var.session.activeTenantId!,
-				artistId: c.req.param('id') as Id<'artist'>
-			})
-		);
-	});
-
-	return route;
+	return new Hono<Env>()
+		.get('/artists', requireSession(), requireTenant(), queryValidator(artistsQuerySchema), async (c) => {
+			const service = serviceFactory(c.var.db);
+			return c.json(
+				await service.listArtists({
+					tenantId: c.var.session.activeTenantId!,
+					query: c.req.valid('query')
+				})
+			);
+		})
+		.get('/artists/:id', requireSession(), requireTenant(), async (c) => {
+			const service = serviceFactory(c.var.db);
+			return c.json(
+				await service.getArtist({
+					tenantId: c.var.session.activeTenantId!,
+					artistId: c.req.param('id') as Id<'artist'>
+				})
+			);
+		})
+		.get('/artists/:id/tracks', requireSession(), requireTenant(), async (c) => {
+			const service = serviceFactory(c.var.db);
+			return c.json(
+				await service.listArtistTracks({
+					tenantId: c.var.session.activeTenantId!,
+					artistId: c.req.param('id') as Id<'artist'>
+				})
+			);
+		});
 }
 
 export const artistsRoute = createArtistsRoute();
