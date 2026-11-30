@@ -1,10 +1,10 @@
-// Browser-side metadata extraction. Wraps music-metadata-browser with a small
+// Browser-side metadata extraction. Wraps music-metadata with a small
 // shape that matches what Upload Review needs.
 
 import { parseSyncedLrc, syltFramesToLrc } from '$shared/lyrics/lyrics';
 import { parseFilenameMetadata, splitArtistNames } from './filename-metadata';
 
-type ParseBlob = typeof import('music-metadata-browser').parseBlob;
+type ParseBlob = typeof import('music-metadata').parseBlob;
 
 export type EmbeddedCover = {
 	bytes: Uint8Array;
@@ -27,7 +27,7 @@ export async function extractMetadata(file: File): Promise<ExtractedMetadata> {
 	const filenameMetadata = parseFilenameMetadata(file.name);
 	let parsed: Awaited<ReturnType<ParseBlob>> | null = null;
 	try {
-		const { parseBlob } = await import('music-metadata-browser');
+		const { parseBlob } = await import('music-metadata');
 		parsed = await parseBlob(file);
 	} catch {
 		parsed = null;

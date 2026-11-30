@@ -23,15 +23,15 @@
 		"@oslojs/encoding": "^1.1.0",
 		"drizzle-orm": "^0.45.2",
 		"hono": "^4.9.10",
-		"uuid": "^14.0.0",
 		"lrc-kit": "^1.2.1",
+		"uuid": "^14.0.0",
 		"zod": "^4.3.6"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "^4.20260401.0",
+		"@cloudflare/workers-types": "^5.20261122.2",
 		"drizzle-kit": "^0.31.10",
 		"typescript": "^5.7.0",
 		"vitest": "^4.1.5",
-		"wrangler": "^4.0.0"
+		"wrangler": "^4.166.0"
 	}
 }
