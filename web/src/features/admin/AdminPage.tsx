@@ -10,6 +10,7 @@ import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
 import { formatDuration } from '../../components/player/format';
 import { TenantMembersDialog } from './TenantMembersDialog';
+import { UserEditDialog } from './UserEditDialog';
 import { useAdminBulkDeleteTracksMutation, useAdminCreateTenantMutation, useAdminCreateUserMutation, useAdminDeleteTenantMutation, useAdminDeleteUserMutation, useAdminResetPasswordMutation, useAdminTenantsQuery, useAdminTracksQuery, useAdminUpdateTenantMutation, useAdminUpdateUserMutation, useAdminUsersQuery } from '../../queries/admin';
 
 export function AdminPage() {
@@ -32,6 +33,7 @@ export function AdminPage() {
 	const [createTenantOpen, setCreateTenantOpen] = useState(false);
 	const [membersTenant, setMembersTenant] = useState<(typeof tenantItems)[number] | null>(null);
 	const [resetUserId, setResetUserId] = useState<string | null>(null);
+	const [editingUser, setEditingUser] = useState<(typeof userItems)[number] | null>(null);
 	const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
 	const [userForm, setUserForm] = useState({ username: '', password: '', isAdmin: false });
 	const [tenantForm, setTenantForm] = useState({ name: '', ownerUserId: '' });
@@ -68,7 +70,7 @@ export function AdminPage() {
 							<ListItem key={user.id} secondaryAction={
 								<Stack direction="row">
 									<IconButton onClick={() => { setResetUserId(user.id); setPassword(''); }}><KeyRoundedIcon /></IconButton>
-									<IconButton onClick={() => updateUser.mutate({ id: user.id, isActive: !user.isActive })}><EditRoundedIcon /></IconButton>
+									<IconButton onClick={() => setEditingUser(user)}><EditRoundedIcon /></IconButton>
 									<IconButton color="error" onClick={() => deleteUser.mutate(user.id)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
@@ -143,6 +145,7 @@ export function AdminPage() {
 					<Button variant="contained" disabled={!tenantForm.name.trim() || !tenantForm.ownerUserId.trim() || createTenant.isPending} onClick={() => void createTenant.mutateAsync({ name: tenantForm.name.trim(), ownerUserId: tenantForm.ownerUserId.trim() }).then(() => setCreateTenantOpen(false))}>{t('admin_create')}</Button>
 				</DialogActions>
 			</Dialog>
+			<UserEditDialog user={editingUser} open={editingUser !== null} onClose={() => setEditingUser(null)} />
 			<TenantMembersDialog tenant={membersTenant} open={membersTenant !== null} onClose={() => setMembersTenant(null)} />
 			<Dialog open={resetUserId !== null} onClose={() => setResetUserId(null)}>
 				<DialogTitle>{t('admin_reset_password')}</DialogTitle>
