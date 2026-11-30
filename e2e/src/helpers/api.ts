@@ -49,6 +49,17 @@ export async function authenticatePage(page: Page, user: SessionUser = 'admin') 
 	await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 }
 
+export async function signInThroughWorkspace(page: Page, username: string, password = e2ePassword) {
+	await page.goto('/signin');
+	await page.getByLabel('Username').fill(username);
+	await page.getByLabel('Password').fill(password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await page.getByRole('button', { name: /Default/ }).click();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+}
+
 export async function signInApi(api: APIRequestContext, username = 'admin') {
 	const response = await api.post(apiUrl('/api/auth/signin'), {
 		data: { username, password: e2ePassword }

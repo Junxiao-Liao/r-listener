@@ -101,7 +101,7 @@ try {
 	const assetsIndex = path.join(assetsDir, 'index.html');
 	if (!existsSync(assetsIndex)) writeFileSync(assetsIndex, '<!doctype html><title>e2e</title>');
 
-	start('npx', ['wrangler', 'dev', '--local', '--port', '8787', '--persist-to', stateDir, '--var', 'SESSION_SECRET:e2e-secret', '--log-level', 'warn'], backendRoot, backendLogPath);
+	start('npx', ['wrangler', 'dev', '--local', '--port', '8787', '--persist-to', stateDir, '--var', 'SESSION_SECRET:e2e-secret', '--var', 'API_RATE_LIMIT_MAX:10000', '--var', 'AUTH_RATE_LIMIT_MAX:1000', '--log-level', 'warn'], backendRoot, backendLogPath);
 	await waitForUrl('http://127.0.0.1:8787/api/health');
 	start('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], webRoot, webLogPath);
 	await waitForUrl('http://127.0.0.1:5173/signin');

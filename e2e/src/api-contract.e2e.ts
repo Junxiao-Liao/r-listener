@@ -12,6 +12,12 @@ test('session, preferences, and tenant switching round trip through the typed AP
 	expect(sessionBody.activeTenantId).toBe('tnt_00000000-0000-7000-8000-000000000001');
 	expect(sessionBody.tenants).toHaveLength(2);
 
+	const freshSignin = await api.post(apiUrl('/api/auth/signin'), {
+		data: { username: 'admin', password: 'SeedAdmin123!' }
+	});
+	expect(freshSignin.status(), await freshSignin.text()).toBe(200);
+	expect((await freshSignin.json()).activeTenantId).toBeNull();
+
 	const patch = await api.patch(apiUrl('/api/me/preferences'), {
 		data: { autoPlayNext: false, preferSyncedLyrics: false, defaultLibrarySort: 'title:asc' }
 	});
@@ -26,6 +32,11 @@ test('session, preferences, and tenant switching round trip through the typed AP
 	});
 	expect(invalid.status()).toBe(400);
 	expect((await invalid.json()).error.code).toBe('validation_failed');
+
+	const restore = await api.patch(apiUrl('/api/me/preferences'), {
+		data: { autoPlayNext: true, preferSyncedLyrics: true, defaultLibrarySort: 'createdAt:desc' }
+	});
+	expect(restore.status(), await restore.text()).toBe(200);
 
 	const secondary = await api.post(apiUrl('/api/auth/switch-tenant'), {
 		data: { tenantId: 'tnt_00000000-0000-7000-8000-000000000002' }
@@ -44,6 +55,7 @@ test('track upload, cover retrieval, cursor pagination, validation, and range st
 	const stamp = Date.now();
 	const titles = [`API Alpha ${stamp}`, `API Beta ${stamp}`, `API Gamma ${stamp}`];
 	const tracks = await uploadTracks(api, titles.map((title, index) => ({ title, artist: 'Cursor Artist', seconds: 2, trackNumber: index + 1 })));
+	expect(tracks[0]!.artists.map((artist) => artist.name)).toEqual(['Cursor Artist']);
 
 	const cover = await api.post(apiUrl('/api/tracks'), {
 		multipart: {
@@ -115,6 +127,7 @@ test('bulk queue sync accepts local item ids, reconciles order and current item,
 	const initialState = await initial.json();
 	expect(initialState.items.map((item: { id: string }) => item.id)).toEqual(localIds);
 	expect(initialState.currentItemId).toBe(localIds[0]);
+	expect(initialState.items[0].track.artists.map((artist: { name: string }) => artist.name)).toEqual(['Queue Artist']);
 
 	const reordered = await api.put(apiUrl('/api/queue/sync'), {
 		data: {
@@ -166,6 +179,7 @@ test('playback telemetry feeds recent tracks, continue listening, home aggregati
 	expect(continueResponse.status()).toBe(200);
 	const continuing = await continueResponse.json();
 	expect(continuing.items.some((item: { track: { id: string }; lastPositionMs: number }) => item.track.id === track.id && item.lastPositionMs === 1200)).toBe(true);
+	expect(continuing.items[0].track.artists.map((artist: { name: string }) => artist.name)).toContain(`Telemetry Artist ${stamp}`);
 
 	const recentResponse = await api.get(apiUrl('/api/me/recent-tracks'));
 	expect(recentResponse.status()).toBe(200);
