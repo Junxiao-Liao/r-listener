@@ -41,6 +41,7 @@ import { TenantGate } from './TenantGate';
 import { PlayerAudio } from '../components/player/PlayerAudio';
 import { PlayerBar } from '../components/player/PlayerBar';
 import { FullPlayer } from '../components/player/FullPlayer';
+import { QueuePanel } from '../components/player/QueuePanel';
 import { useServerQueueBootstrap } from '../queries/queue';
 
 const navItems = [
@@ -220,6 +221,7 @@ export function AppShell() {
 			</Dialog>
 			<PlayerBar />
 			<FullPlayer />
+			<QueuePanel />
 		</Box>
 	);
 }
