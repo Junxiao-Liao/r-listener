@@ -122,8 +122,7 @@ export function QueuePanel() {
 													sx={{ ml: 1.5, minWidth: 0 }}
 													primary={item.track.title}
 													secondary={`${item.track.artists.map((artist) => artist.name).join(', ') || 'Unknown artist'} · ${formatDuration(item.track.durationMs)}`}
-													primaryTypographyProps={{ noWrap: true, fontWeight: current ? 700 : 400 }}
-													secondaryTypographyProps={{ noWrap: true }}
+													slotProps={{ primary: { noWrap: true, sx: { fontWeight: current ? 700 : 400 } }, secondary: { noWrap: true } }}
 												/>
 												{current ? <GraphicEqRoundedIcon color="primary" sx={{ ml: 1 }} /> : null}
 											</ListItemButton>
