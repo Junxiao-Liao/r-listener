@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
 	AppBar,
@@ -23,7 +23,7 @@ import {
 	Typography,
 	useMediaQuery
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { useColorScheme, useTheme } from '@mui/material/styles';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LibraryMusicRoundedIcon from '@mui/icons-material/LibraryMusicRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
@@ -43,6 +43,7 @@ import { PlayerBar } from '../components/player/PlayerBar';
 import { FullPlayer } from '../components/player/FullPlayer';
 import { QueuePanel } from '../components/player/QueuePanel';
 import { useServerQueueBootstrap } from '../queries/queue';
+import { setLanguage } from '../i18n';
 
 const navItems = [
 	{ to: '/', labelKey: 'nav_home', icon: HomeRoundedIcon },
@@ -56,6 +57,7 @@ export function AppShell() {
 	useServerQueueBootstrap();
 	const { t } = useTranslation();
 	const theme = useTheme();
+	const { setMode } = useColorScheme();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const desktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -65,7 +67,16 @@ export function AppShell() {
 	const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 	const [tenantsOpen, setTenantsOpen] = useState(false);
 	const activeTenant = session.data?.tenants.find((tenant) => tenant.tenantId === session.data.activeTenantId);
+	const canEdit = Boolean(session.data?.user.isAdmin || activeTenant?.role === 'owner' || activeTenant?.role === 'member');
+	const visibleNavItems = navItems.filter((item) => item.to !== '/upload' || canEdit);
 	const username = session.data?.user.username ?? '';
+	useEffect(() => {
+		const preferences = session.data?.preferences;
+		if (!preferences) return;
+		if (preferences.language === 'en' || preferences.language === 'zh') setLanguage(preferences.language);
+		setMode(preferences.theme);
+	}, [session.data?.preferences, setMode]);
+
 	const requiresTenantChoice = session.data && !session.data.activeTenantId;
 
 	async function handleSignout() {
@@ -95,7 +106,7 @@ export function AppShell() {
 					}}
 				>
 					<BrandMark color="primary" sx={{ fontSize: 42, mb: 2 }} />
-					{navItems.map((item) => {
+					{visibleNavItems.map((item) => {
 						const Icon = item.icon;
 						return (
 							<Tooltip key={item.to} title={t(item.labelKey)} placement="right">
@@ -155,9 +166,9 @@ export function AppShell() {
 				<BottomNavigation
 					showLabels
 					sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderTop: 1, borderColor: 'divider', zIndex: 20 }}
-					value={navItems.findIndex((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))}
+					value={visibleNavItems.findIndex((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))}
 				>
-					{navItems.map((item) => {
+					{visibleNavItems.map((item) => {
 						const Icon = item.icon;
 						return (
 							<BottomNavigationAction

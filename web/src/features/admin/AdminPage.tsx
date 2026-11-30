@@ -69,9 +69,9 @@ export function AdminPage() {
 						{userItems.map((user) => (
 							<ListItem key={user.id} secondaryAction={
 								<Stack direction="row">
-									<IconButton onClick={() => { setResetUserId(user.id); setPassword(''); }}><KeyRoundedIcon /></IconButton>
-									<IconButton onClick={() => setEditingUser(user)}><EditRoundedIcon /></IconButton>
-									<IconButton color="error" onClick={() => deleteUser.mutate(user.id)}><DeleteOutlineRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_reset_password')} onClick={() => { setResetUserId(user.id); setPassword(''); }}><KeyRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_edit_user')} onClick={() => setEditingUser(user)}><EditRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_delete_user')} color="error" onClick={() => deleteUser.mutate(user.id)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
 								<ListItemText
@@ -90,8 +90,8 @@ export function AdminPage() {
 										const name = window.prompt('Workspace name', tenant.name);
 										if (name?.trim()) updateTenant.mutate({ id: tenant.id, name: name.trim() });
 									}}><EditRoundedIcon /></IconButton>
-									<IconButton onClick={() => setMembersTenant(tenant)}><GroupRoundedIcon /></IconButton>
-									<IconButton color="error" onClick={() => deleteTenant.mutate(tenant.id)}><DeleteOutlineRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_manage_members')} onClick={() => setMembersTenant(tenant)}><GroupRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_delete_tenant')} color="error" onClick={() => deleteTenant.mutate(tenant.id)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
 								<ListItemText primary={tenant.name} secondary={t('admin_tenant_summary', { members: tenant.memberCount, tracks: tenant.trackCount })} />
@@ -102,7 +102,7 @@ export function AdminPage() {
 					<List>
 						{trackItems.map((track) => (
 							<ListItem key={track.id}>
-								<Checkbox checked={selectedTracks.has(track.id)} onChange={(event) => setSelectedTracks((current) => {
+								<Checkbox slotProps={{ input: { 'aria-label': t('admin_select_track') } }} checked={selectedTracks.has(track.id)} onChange={(event) => setSelectedTracks((current) => {
 									const next = new Set(current);
 									if (event.target.checked) next.add(track.id);
 									else next.delete(track.id);

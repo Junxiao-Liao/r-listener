@@ -4,6 +4,7 @@ import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded';
 import MusicNoteRoundedIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import { useUploadTrackMutation } from '../../queries/uploads';
+import { useSessionQuery } from '../../queries/session';
 
 type UploadEntry = {
 	id: string;
@@ -37,6 +38,9 @@ export function UploadPage() {
 	const { t } = useTranslation();
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const upload = useUploadTrackMutation();
+	const session = useSessionQuery();
+	const activeTenant = session.data?.tenants.find((tenant) => tenant.tenantId === session.data.activeTenantId);
+	const canEdit = Boolean(session.data?.user.isAdmin || activeTenant?.role === 'owner' || activeTenant?.role === 'member');
 	const [entries, setEntries] = useState<UploadEntry[]>([]);
 	const [dragging, setDragging] = useState(false);
 	const [running, setRunning] = useState(false);
@@ -88,12 +92,14 @@ export function UploadPage() {
 				<Typography variant="h4">{t('upload_title')}</Typography>
 				<Typography color="text.secondary">Add audio files to this workspace. Metadata can be adjusted before upload.</Typography>
 			</Box>
+			{canEdit ? null : <Alert severity="info">{t('upload_viewer_blocked')}</Alert>}
 			<input ref={inputRef} type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.webm" multiple hidden onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ''; }} />
 			<Card
+				aria-hidden={!canEdit}
 				onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
 				onDragLeave={() => setDragging(false)}
 				onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}
-				sx={{ border: 2, borderStyle: 'dashed', borderColor: dragging ? 'primary.main' : 'divider', bgcolor: dragging ? 'action.hover' : 'background.paper' }}
+				sx={{ border: 2, borderStyle: 'dashed', borderColor: dragging ? 'primary.main' : 'divider', bgcolor: dragging ? 'action.hover' : 'background.paper', opacity: canEdit ? 1 : 0.55, pointerEvents: canEdit ? 'auto' : 'none' }}
 			>
 				<CardContent sx={{ py: 7, textAlign: 'center' }}>
 					<CloudUploadRoundedIcon color="primary" sx={{ fontSize: 58, mb: 1 }} />

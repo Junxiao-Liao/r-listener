@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Alert, Box, Button, Card, CardContent, FormControl, InputLabel, MenuItem, Select, Stack, Switch, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, Switch, Typography } from '@mui/material';
 import { useColorScheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import type { PreferencesDto } from '../../api/client';
@@ -53,15 +53,15 @@ export function SettingsPage() {
 					<Typography variant="h6" sx={{ mb: 2 }}>{t('settings_appearance')}</Typography>
 					<Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
 						<FormControl fullWidth>
-							<InputLabel>{t('settings_language')}</InputLabel>
-							<Select label={t('settings_language')} value={draft.language} onChange={(event) => setDraft({ ...draft, language: event.target.value as EditablePreferences['language'] })}>
+							<InputLabel id="settings-language-label">{t('settings_language')}</InputLabel>
+							<Select labelId="settings-language-label" id="settings-language" label={t('settings_language')} value={draft.language} onChange={(event) => setDraft({ ...draft, language: event.target.value as EditablePreferences['language'] })}>
 								<MenuItem value="en">{t('settings_language_en')}</MenuItem>
 								<MenuItem value="zh">{t('settings_language_zh')}</MenuItem>
 							</Select>
 						</FormControl>
 						<FormControl fullWidth>
-							<InputLabel>Theme</InputLabel>
-							<Select label="Theme" value={draft.theme} onChange={(event) => setDraft({ ...draft, theme: event.target.value as EditablePreferences['theme'] })}>
+							<InputLabel id="settings-theme-label">Theme</InputLabel>
+							<Select labelId="settings-theme-label" id="settings-theme" label="Theme" value={draft.theme} onChange={(event) => setDraft({ ...draft, theme: event.target.value as EditablePreferences['theme'] })}>
 								<MenuItem value="system">{t('settings_theme_system')}</MenuItem>
 								<MenuItem value="light">{t('settings_theme_light')}</MenuItem>
 								<MenuItem value="dark">{t('settings_theme_dark')}</MenuItem>
@@ -75,10 +75,13 @@ export function SettingsPage() {
 				<CardContent>
 					<Typography variant="h6" sx={{ mb: 1 }}>{t('settings_playback')}</Typography>
 					{booleanSettings.map((setting) => (
-						<Box key={setting[0]} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.75 }}>
-							<Typography>{setting[1]}</Typography>
-							<Switch checked={draft[setting[0]]} onChange={(event) => setDraft({ ...draft, [setting[0]]: event.target.checked })} />
-						</Box>
+						<FormControlLabel
+							key={setting[0]}
+							label={setting[1]}
+							labelPlacement="start"
+							sx={{ justifyContent: 'space-between', ml: 0, py: 0.75 }}
+							control={<Switch checked={draft[setting[0]]} onChange={(event) => setDraft({ ...draft, [setting[0]]: event.target.checked })} />}
+						/>
 					))}
 				</CardContent>
 			</Card>
@@ -86,8 +89,8 @@ export function SettingsPage() {
 				<CardContent>
 					<Typography variant="h6" sx={{ mb: 2 }}>{t('settings_library')}</Typography>
 					<FormControl fullWidth>
-						<InputLabel>{t('settings_default_sort')}</InputLabel>
-						<Select label={t('settings_default_sort')} value={draft.defaultLibrarySort} onChange={(event) => setDraft({ ...draft, defaultLibrarySort: event.target.value as EditablePreferences['defaultLibrarySort'] })}>
+						<InputLabel id="settings-sort-label">{t('settings_default_sort')}</InputLabel>
+						<Select labelId="settings-sort-label" id="settings-sort" label={t('settings_default_sort')} value={draft.defaultLibrarySort} onChange={(event) => setDraft({ ...draft, defaultLibrarySort: event.target.value as EditablePreferences['defaultLibrarySort'] })}>
 							<MenuItem value="createdAt:desc">{t('settings_sort_recent')}</MenuItem>
 							<MenuItem value="title:asc">{t('settings_sort_title')}</MenuItem>
 							<MenuItem value="album:asc">{t('settings_sort_album')}</MenuItem>

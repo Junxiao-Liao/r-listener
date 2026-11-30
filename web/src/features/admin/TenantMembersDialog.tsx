@@ -35,14 +35,14 @@ export function TenantMembersDialog({ tenant, open, onClose }: { tenant: Tenant 
 					{error ? <Alert severity="error">{error.message}</Alert> : null}
 					<Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
 						<FormControl sx={{ minWidth: 180, flex: 1 }} size="small">
-							<InputLabel>{t('admin_add_member')}</InputLabel>
-							<Select label={t('admin_add_member')} value={newUserId} onChange={(event) => setNewUserId(event.target.value)}>
+							<InputLabel id="admin-add-member-label">{t('admin_add_member')}</InputLabel>
+							<Select labelId="admin-add-member-label" id="admin-add-member" label={t('admin_add_member')} value={newUserId} onChange={(event) => setNewUserId(event.target.value)}>
 								{availableUsers.map((user) => <MenuItem key={user.id} value={user.id}>{user.username}</MenuItem>)}
 							</Select>
 						</FormControl>
 						<FormControl sx={{ minWidth: 120 }} size="small">
-							<InputLabel>Role</InputLabel>
-							<Select label="Role" value={newRole} onChange={(event) => setNewRole(event.target.value as TenantRole)}>
+							<InputLabel id="admin-new-role-label">Role</InputLabel>
+							<Select labelId="admin-new-role-label" id="admin-new-role" label="Role" value={newRole} onChange={(event) => setNewRole(event.target.value as TenantRole)}>
 								<MenuItem value="owner">{t('admin_role_owner')}</MenuItem>
 								<MenuItem value="member">{t('admin_role_member')}</MenuItem>
 								<MenuItem value="viewer">{t('admin_role_viewer')}</MenuItem>
@@ -67,6 +67,7 @@ export function TenantMembersDialog({ tenant, open, onClose }: { tenant: Tenant 
 										key={member.user.id}
 										secondaryAction={
 											<IconButton
+												aria-label={t('admin_remove_member')}
 												color="error"
 												disabled={deleteMembership.isPending || !tenant}
 												onClick={() => {
