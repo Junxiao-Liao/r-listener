@@ -57,6 +57,7 @@ test('admin can manage users, tenants, memberships, passwords, and bulk track cl
 	const renamed = `e2e-user-renamed-${stamp}`;
 	const password = `E2eUser${stamp}!`;
 	const tenantName = `Admin Tenant ${stamp}`;
+	const renamedTenant = `Admin Tenant Renamed ${stamp}`;
 	const api = await createApiSession('admin');
 	const track = await uploadTrack(api, { title: `Admin Cleanup ${stamp}`, artist: 'Cleanup Artist' });
 	await api.dispose();
@@ -98,7 +99,14 @@ test('admin can manage users, tenants, memberships, passwords, and bulk track cl
 	await tenantDialog.getByLabel('Owner user ID').fill(createdUser.id);
 	await tenantDialog.getByRole('button', { name: 'Create' }).click();
 	await page.getByRole('textbox', { name: 'Search' }).fill(tenantName);
-	const tenantRow = page.locator('li').filter({ hasText: tenantName }).first();
+	const createdTenantRow = page.locator('li').filter({ hasText: tenantName }).first();
+	await expect(createdTenantRow).toBeVisible();
+	await createdTenantRow.getByRole('button', { name: 'Edit tenant' }).click();
+	const editTenantDialog = page.getByRole('dialog');
+	await editTenantDialog.getByLabel('Tenant name').fill(renamedTenant);
+	await editTenantDialog.getByRole('button', { name: 'Save' }).click();
+	await page.getByRole('textbox', { name: 'Search' }).fill(renamedTenant);
+	const tenantRow = page.locator('li').filter({ hasText: renamedTenant }).first();
 	await expect(tenantRow).toBeVisible();
 	await tenantRow.getByRole('button', { name: 'Manage members' }).click();
 	const membersDialog = page.getByRole('dialog');
@@ -114,12 +122,25 @@ test('admin can manage users, tenants, memberships, passwords, and bulk track cl
 	await memberRow.getByRole('button', { name: 'Remove member' }).click();
 	await expect(memberRow).toBeHidden();
 	await membersDialog.getByRole('button', { name: 'Cancel' }).click();
+	await tenantRow.getByRole('button', { name: 'Delete tenant' }).click();
+	const deleteTenantDialog = page.getByRole('dialog');
+	await deleteTenantDialog.getByRole('button', { name: 'Delete tenant', exact: true }).click();
+	await expect(page.getByText(renamedTenant)).toBeHidden();
+
+	await page.getByRole('tab', { name: 'Users' }).click();
+	await page.getByRole('textbox', { name: 'Search' }).fill(renamed);
+	await page.locator('li').filter({ hasText: renamed }).getByRole('button', { name: 'Delete user' }).click();
+	const deleteUserDialog = page.getByRole('dialog');
+	await deleteUserDialog.getByRole('button', { name: 'Delete user', exact: true }).click();
+	await expect(page.getByText(renamed)).toBeHidden();
 
 	await page.getByRole('tab', { name: 'Tracks' }).click();
 	await page.getByRole('textbox', { name: 'Search' }).fill(track.title);
 	const trackRow = page.locator('li').filter({ hasText: track.title }).first();
 	await trackRow.getByRole('checkbox', { name: 'Select track' }).check();
 	await page.getByRole('button', { name: /Hard delete/ }).click();
+	const deleteDialog = page.getByRole('dialog');
+	await deleteDialog.getByRole('button', { name: 'Hard delete', exact: true }).click();
 	await expect(page.getByText(track.title)).toBeHidden();
 	const gone = await page.request.get(apiUrl(`/api/tracks/${track.id}`));
 	expect(gone.status()).toBe(404);

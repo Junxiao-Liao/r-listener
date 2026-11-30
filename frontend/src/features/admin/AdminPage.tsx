@@ -34,6 +34,11 @@ export function AdminPage() {
 	const [membersTenant, setMembersTenant] = useState<(typeof tenantItems)[number] | null>(null);
 	const [resetUserId, setResetUserId] = useState<string | null>(null);
 	const [editingUser, setEditingUser] = useState<(typeof userItems)[number] | null>(null);
+	const [editingTenant, setEditingTenant] = useState<(typeof tenantItems)[number] | null>(null);
+	const [tenantEditName, setTenantEditName] = useState('');
+	const [deleteUserTarget, setDeleteUserTarget] = useState<(typeof userItems)[number] | null>(null);
+	const [deleteTenantTarget, setDeleteTenantTarget] = useState<(typeof tenantItems)[number] | null>(null);
+	const [confirmTrackDelete, setConfirmTrackDelete] = useState(false);
 	const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
 	const [userForm, setUserForm] = useState({ username: '', password: '', isAdmin: false });
 	const [tenantForm, setTenantForm] = useState({ name: '', ownerUserId: '' });
@@ -41,6 +46,7 @@ export function AdminPage() {
 	const userItems = useMemo(() => users.data?.pages.flatMap((page) => page.items) ?? [], [users.data]);
 	const tenantItems = useMemo(() => tenants.data?.pages.flatMap((page) => page.items) ?? [], [tenants.data]);
 	const trackItems = useMemo(() => tracks.data?.pages.flatMap((page) => page.items) ?? [], [tracks.data]);
+	const selectedTrackSize = `${Math.round(trackItems.filter((track) => selectedTracks.has(track.id)).reduce((sum, track) => sum + track.sizeBytes, 0) / 1024 / 1024 * 10) / 10} MB`;
 	const activeQuery = tab === 0 ? users : tab === 1 ? tenants : tracks;
 	const error = createUser.error ?? updateUser.error ?? deleteUser.error ?? resetPassword.error ?? createTenant.error ?? updateTenant.error ?? deleteTenant.error ?? bulkDeleteTracks.error;
 
@@ -59,7 +65,7 @@ export function AdminPage() {
 			{tab === 0 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateUserOpen(true)}>Create user</Button> : null}
 			{tab === 1 ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} onClick={() => setCreateTenantOpen(true)}>{t('admin_create_tenant')}</Button> : null}
 			{tab === 2 && selectedTracks.size > 0 ? (
-				<Button color="error" variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={bulkDeleteTracks.isPending} onClick={() => void bulkDeleteTracks.mutateAsync(Array.from(selectedTracks)).then(() => setSelectedTracks(new Set()))}>
+				<Button color="error" variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={bulkDeleteTracks.isPending} onClick={() => setConfirmTrackDelete(true)}>
 					{t('admin_tracks_delete')} ({selectedTracks.size})
 				</Button>
 			) : null}
@@ -71,7 +77,7 @@ export function AdminPage() {
 								<Stack direction="row">
 									<IconButton aria-label={t('admin_reset_password')} onClick={() => { setResetUserId(user.id); setPassword(''); }}><KeyRoundedIcon /></IconButton>
 									<IconButton aria-label={t('admin_edit_user')} onClick={() => setEditingUser(user)}><EditRoundedIcon /></IconButton>
-									<IconButton aria-label={t('admin_delete_user')} color="error" onClick={() => deleteUser.mutate(user.id)}><DeleteOutlineRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_delete_user')} color="error" onClick={() => setDeleteUserTarget(user)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
 								<ListItemText
@@ -86,12 +92,9 @@ export function AdminPage() {
 						{tenantItems.map((tenant) => (
 							<ListItem key={tenant.id} secondaryAction={
 								<Stack direction="row">
-									<IconButton onClick={() => {
-										const name = window.prompt('Workspace name', tenant.name);
-										if (name?.trim()) updateTenant.mutate({ id: tenant.id, name: name.trim() });
-									}}><EditRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_edit_tenant')} onClick={() => { setEditingTenant(tenant); setTenantEditName(tenant.name); }}><EditRoundedIcon /></IconButton>
 									<IconButton aria-label={t('admin_manage_members')} onClick={() => setMembersTenant(tenant)}><GroupRoundedIcon /></IconButton>
-									<IconButton aria-label={t('admin_delete_tenant')} color="error" onClick={() => deleteTenant.mutate(tenant.id)}><DeleteOutlineRoundedIcon /></IconButton>
+									<IconButton aria-label={t('admin_delete_tenant')} color="error" onClick={() => setDeleteTenantTarget(tenant)}><DeleteOutlineRoundedIcon /></IconButton>
 								</Stack>
 							}>
 								<ListItemText primary={tenant.name} secondary={t('admin_tenant_summary', { members: tenant.memberCount, tracks: tenant.trackCount })} />
@@ -145,8 +148,40 @@ export function AdminPage() {
 					<Button variant="contained" disabled={!tenantForm.name.trim() || !tenantForm.ownerUserId.trim() || createTenant.isPending} onClick={() => void createTenant.mutateAsync({ name: tenantForm.name.trim(), ownerUserId: tenantForm.ownerUserId.trim() }).then(() => setCreateTenantOpen(false))}>{t('admin_create')}</Button>
 				</DialogActions>
 			</Dialog>
+			<Dialog open={editingTenant !== null} onClose={() => setEditingTenant(null)}>
+				<DialogTitle>{t('admin_edit_tenant')}</DialogTitle>
+				<DialogContent><TextField fullWidth label={t('admin_tenant_name')} value={tenantEditName} onChange={(event) => setTenantEditName(event.target.value)} sx={{ mt: 1, minWidth: 300 }} /></DialogContent>
+				<DialogActions>
+					<Button onClick={() => setEditingTenant(null)}>{t('action_cancel')}</Button>
+					<Button variant="contained" disabled={!tenantEditName.trim() || updateTenant.isPending} onClick={() => { if (editingTenant) void updateTenant.mutateAsync({ id: editingTenant.id, name: tenantEditName.trim() }).then(() => setEditingTenant(null)); }}>{t('admin_save')}</Button>
+				</DialogActions>
+			</Dialog>
 			<UserEditDialog user={editingUser} open={editingUser !== null} onClose={() => setEditingUser(null)} />
 			<TenantMembersDialog tenant={membersTenant} open={membersTenant !== null} onClose={() => setMembersTenant(null)} />
+			<Dialog open={deleteUserTarget !== null} onClose={() => setDeleteUserTarget(null)}>
+				<DialogTitle>{t('admin_delete_user')}</DialogTitle>
+				<DialogContent><Typography>{t('admin_delete_user_description')}</Typography></DialogContent>
+				<DialogActions>
+					<Button onClick={() => setDeleteUserTarget(null)}>{t('action_cancel')}</Button>
+					<Button color="error" variant="contained" disabled={deleteUser.isPending} onClick={() => { if (deleteUserTarget) void deleteUser.mutateAsync(deleteUserTarget.id).then(() => setDeleteUserTarget(null)); }}>{t('admin_delete_user')}</Button>
+				</DialogActions>
+			</Dialog>
+			<Dialog open={deleteTenantTarget !== null} onClose={() => setDeleteTenantTarget(null)}>
+				<DialogTitle>{t('admin_delete_tenant')}</DialogTitle>
+				<DialogContent><Typography>{t('admin_delete_tenant_description')}</Typography></DialogContent>
+				<DialogActions>
+					<Button onClick={() => setDeleteTenantTarget(null)}>{t('action_cancel')}</Button>
+					<Button color="error" variant="contained" disabled={deleteTenant.isPending} onClick={() => { if (deleteTenantTarget) void deleteTenant.mutateAsync(deleteTenantTarget.id).then(() => setDeleteTenantTarget(null)); }}>{t('admin_delete_tenant')}</Button>
+				</DialogActions>
+			</Dialog>
+			<Dialog open={confirmTrackDelete} onClose={() => setConfirmTrackDelete(false)}>
+				<DialogTitle>{t('admin_tracks_delete_confirm_title')}</DialogTitle>
+				<DialogContent><Typography>{t('admin_tracks_delete_confirm_description', { count: selectedTracks.size, size: selectedTrackSize })}</Typography></DialogContent>
+				<DialogActions>
+					<Button onClick={() => setConfirmTrackDelete(false)}>{t('action_cancel')}</Button>
+					<Button color="error" variant="contained" disabled={bulkDeleteTracks.isPending} onClick={() => void bulkDeleteTracks.mutateAsync(Array.from(selectedTracks)).then(() => { setSelectedTracks(new Set()); setConfirmTrackDelete(false); })}>{t('admin_tracks_delete')}</Button>
+				</DialogActions>
+			</Dialog>
 			<Dialog open={resetUserId !== null} onClose={() => setResetUserId(null)}>
 				<DialogTitle>{t('admin_reset_password')}</DialogTitle>
 				<DialogContent><TextField fullWidth type="password" label="New password" value={password} onChange={(event) => setPassword(event.target.value)} sx={{ mt: 1, minWidth: 300 }} /></DialogContent>
