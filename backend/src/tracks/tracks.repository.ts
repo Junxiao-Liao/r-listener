@@ -1,10 +1,10 @@
-import { and, asc, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, like, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { Id } from '../shared/shared.type';
 import { createId } from '../shared/id';
 import { artists, trackArtists } from '../artists/artists.orm';
 import { artistNameKey, dedupeArtistNames } from '../artists/artists.util';
-import type { ArtistDto } from '../artists/artists.type';
+import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
 import { toTrackDto } from './tracks.dto';
 import { tracks } from './tracks.orm';
 import type { LyricsStatus, TrackDto, TrackStatus } from './tracks.type';
@@ -253,30 +253,8 @@ export function createTracksRepository(db: Db): TracksRepository {
 	};
 
 	async function toDtos(rows: TrackRow[]): Promise<TrackDto[]> {
-		const artistMap = await loadArtistsByTrackId(rows.map((row) => row.id));
+		const artistMap = await loadArtistsByTrackIds(db, rows.map((row) => row.id));
 		return rows.map((row) => toTrackDto(row, null, artistMap.get(row.id) ?? []));
-	}
-
-	async function loadArtistsByTrackId(trackIds: string[]): Promise<Map<string, ArtistDto[]>> {
-		if (trackIds.length === 0) return new Map();
-		const rows = await db
-			.select({
-				trackId: trackArtists.trackId,
-				id: artists.id,
-				name: artists.name
-			})
-			.from(trackArtists)
-			.innerJoin(artists, eq(artists.id, trackArtists.artistId))
-			.where(and(inArray(trackArtists.trackId, trackIds), isNull(artists.deletedAt)))
-			.orderBy(asc(trackArtists.trackId), asc(trackArtists.position));
-
-		const map = new Map<string, ArtistDto[]>();
-		for (const row of rows) {
-			const list = map.get(row.trackId) ?? [];
-			list.push({ id: row.id as Id<'artist'>, name: row.name });
-			map.set(row.trackId, list);
-		}
-		return map;
 	}
 
 	async function replaceTrackArtists(

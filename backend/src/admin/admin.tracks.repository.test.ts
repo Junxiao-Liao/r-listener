@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db';
 import { encodeBase64Cursor } from '../shared/cursor';
 import type { Id } from '../shared/shared.type';
+import { sqlParams } from '../test/sql';
 import { createAdminTracksRepository } from './admin.tracks.repository';
 
 describe('admin tracks repository', () => {
@@ -47,6 +48,24 @@ describe('admin tracks repository', () => {
 		expect(result).toEqual(['audio/shared.mp3', 'audio/other.mp3']);
 		expect(db.select).toHaveBeenCalledTimes(1);
 	});
+
+	it('batches hard-delete lookups and deletes within the D1 bound-parameter limit', async () => {
+		const trackIds = [
+			...Array.from({ length: 205 }, (_, index) => trackId(`trk_${index}`)),
+			trackId('trk_0')
+		];
+		const fixture = createHardDeleteDb();
+		const repository = createAdminTracksRepository(fixture.db as unknown as Db);
+
+		const result = await repository.hardDeleteTracks(trackIds);
+
+		expect(result).toBe(205);
+		expect(fixture.selectWhereExpressions.length).toBeGreaterThan(1);
+		expect(fixture.deleteWhereExpressions.length).toBeGreaterThan(1);
+		for (const expression of [...fixture.selectWhereExpressions, ...fixture.deleteWhereExpressions]) {
+			expect(sqlParams(expression).length).toBeLessThanOrEqual(100);
+		}
+	});
 });
 
 function createListDb(rows: unknown[]) {
@@ -75,6 +94,29 @@ function createReferenceDb(rows: Array<{ id: string; audioR2Key: string }>) {
 	return {
 		select: vi.fn(() => query)
 	};
+}
+
+function createHardDeleteDb() {
+	const selectWhereExpressions: unknown[] = [];
+	const deleteWhereExpressions: unknown[] = [];
+	const db = {
+		select: vi.fn(() => ({
+			from: vi.fn(() => ({
+				where: vi.fn((expression: unknown) => {
+					selectWhereExpressions.push(expression);
+					return Promise.resolve(sqlParams(expression).map((id) => ({ id })));
+				})
+			}))
+		})),
+		delete: vi.fn(() => ({
+			where: vi.fn((expression: unknown) => {
+				deleteWhereExpressions.push(expression);
+				return Promise.resolve({ success: true });
+			})
+		}))
+	};
+
+	return { db, selectWhereExpressions, deleteWhereExpressions };
 }
 
 function trackId(value: string): Id<'track'> {

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, like, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { Id } from '../shared/shared.type';
 import { tracks } from '../tracks/tracks.orm';
@@ -6,8 +6,9 @@ import type { TrackStatus } from '../tracks/tracks.type';
 import { toTrackDto } from '../tracks/tracks.dto';
 import { toArtistAggregateDto, toArtistDto } from './artists.dto';
 import { artists, trackArtists } from './artists.orm';
-import type { ArtistAggregateDto, ArtistDto, ArtistTrackListResult, ListArtistsResult } from './artists.type';
+import type { ArtistAggregateDto, ArtistTrackListResult, ListArtistsResult } from './artists.type';
 import { artistNameKey } from './artists.util';
+import { loadArtistsByTrackIds } from './track-artists.repository';
 
 export type ListArtistsInput = {
 	tenantId: Id<'tenant'>;
@@ -93,7 +94,7 @@ export function createArtistsRepository(db: Db): ArtistsRepository {
 				)
 				.orderBy(asc(tracks.title), asc(tracks.id));
 
-			const artistMap = await loadArtistsByTrackId(rows.map((r) => r.tracks.id));
+			const artistMap = await loadArtistsByTrackIds(db, rows.map((r) => r.tracks.id));
 
 			const result: ArtistTrackListResult = {
 				items: rows.map((r) => toTrackDto(r.tracks, null, artistMap.get(r.tracks.id) ?? []))
@@ -102,26 +103,4 @@ export function createArtistsRepository(db: Db): ArtistsRepository {
 			return result;
 		}
 	};
-
-	async function loadArtistsByTrackId(trackIds: string[]): Promise<Map<string, ArtistDto[]>> {
-		if (trackIds.length === 0) return new Map();
-		const rows = await db
-			.select({
-				trackId: trackArtists.trackId,
-				id: artists.id,
-				name: artists.name
-			})
-			.from(trackArtists)
-			.innerJoin(artists, eq(artists.id, trackArtists.artistId))
-			.where(and(inArray(trackArtists.trackId, trackIds), isNull(artists.deletedAt)))
-			.orderBy(asc(trackArtists.trackId), asc(trackArtists.position));
-
-		const map = new Map<string, ArtistDto[]>();
-		for (const row of rows) {
-			const list = map.get(row.trackId) ?? [];
-			list.push({ id: row.id as Id<'artist'>, name: row.name });
-			map.set(row.trackId, list);
-		}
-		return map;
-	}
 }

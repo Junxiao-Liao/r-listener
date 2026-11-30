@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { playlistTracks } from '../playlists/playlists.orm';
 import type { Id, Iso8601 } from '../shared/shared.type';
+import { sqlParams } from '../test/sql';
 import type { TenantDto, TenantMembershipDto } from '../tenants/tenants.type';
 import type { UserDto } from '../users/users.type';
 import type { AdminRepository } from './admin.repository';
@@ -170,6 +172,24 @@ describe('admin service', () => {
 		).resolves.toMatchObject({ items: [expect.objectContaining({ role: 'owner' })] });
 	});
 
+	it('batches playlist-track deletion statements when deleting a tenant with many playlists', async () => {
+		const db = createDeleteTenantDb(205);
+		const repository = repositoryFixture({ db });
+		const service = createAdminService({ adminRepository: repository, now });
+
+		await service.deleteTenant({ actor: actor(), tenantId: tenantId('tnt_a') });
+
+		const playlistTrackUpdates = db.updateBuilders.filter((builder) => builder.table === playlistTracks);
+		expect(playlistTrackUpdates.length).toBeGreaterThan(1);
+		for (const builder of playlistTrackUpdates) {
+			for (const expression of builder.whereExpressions) {
+				const parameterCount = sqlParams(expression).length + Object.keys(builder.setValues).length;
+				expect(parameterCount).toBeLessThanOrEqual(100);
+			}
+		}
+		expect(db.batch).toHaveBeenCalledTimes(1);
+	});
+
 	it('recursively redacts password and token keys', () => {
 		expect(
 			redactSecrets({
@@ -186,7 +206,7 @@ describe('admin service', () => {
 type RepositoryOptions = {
 	userByUsername?: UserDto | null;
 	ownerCount?: number;
-	db?: ReturnType<typeof createMockDb>;
+	db?: Db;
 };
 
 function createMockDb() {
@@ -283,6 +303,57 @@ function createMockDb() {
 	};
 
 	return db as unknown as Db;
+}
+
+function createDeleteTenantDb(playlistCount: number) {
+	const updateBuilders: Array<{
+		table: unknown;
+		whereExpressions: unknown[];
+		setValues: Record<string, unknown>;
+	}> = [];
+	const batch = vi.fn(async (queries: any[]) =>
+		queries.map((query: any) => (query.__returning ? [{ id: 'tnt_a' }] : []))
+	);
+	const db = {
+		batch,
+		updateBuilders,
+		insert: vi.fn(() => ({
+			values: vi.fn((values: unknown) => ({ __values: values }))
+		})),
+		update: vi.fn((table: unknown) => {
+			const builder: any = {
+				table,
+				whereExpressions: [] as unknown[],
+				setValues: {} as Record<string, unknown>,
+				__returning: false
+			};
+			builder.set = vi.fn((values: Record<string, unknown>) => {
+				builder.setValues = { ...builder.setValues, ...values };
+				return builder;
+			});
+			builder.where = vi.fn((expression: unknown) => {
+				builder.whereExpressions.push(expression);
+				return builder;
+			});
+			builder.returning = vi.fn(() => {
+				builder.__returning = true;
+				return builder;
+			});
+			updateBuilders.push(builder);
+			return builder;
+		}),
+		select: vi.fn(() => {
+			const query: any = {
+				from: vi.fn(() => query),
+				where: vi.fn(async () =>
+					Array.from({ length: playlistCount }, (_, index) => ({ id: `pls_${index}` }))
+				)
+			};
+			return query;
+		})
+	};
+
+	return db as unknown as Db & { updateBuilders: typeof updateBuilders };
 }
 
 function repositoryFixture(options: RepositoryOptions = {}): AdminRepository {

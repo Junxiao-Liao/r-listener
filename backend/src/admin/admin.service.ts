@@ -4,6 +4,7 @@ import { auditLogs } from '../audit/audit.orm';
 import { hashPassword as defaultHashPassword } from '../auth/password';
 import { passwordMeetsPolicy } from '../auth/auth.service';
 import type { Db } from '../db';
+import { batchValues } from '../db/batch';
 import { apiError } from '../http/api-error';
 import { playlistTracks, playlists } from '../playlists/playlists.orm';
 import { createId } from '../shared/id';
@@ -360,13 +361,16 @@ export function createAdminService(deps: AdminServiceDependencies): AdminService
 			});
 
 			if (playlistIds.length > 0) {
+				const playlistTrackQueries = batchValues(playlistIds).map((batch) =>
+					db.update(playlistTracks)
+						.set({ deletedAt: n })
+						.where(and(inArray(playlistTracks.playlistId, batch), isNull(playlistTracks.deletedAt)))
+				);
 				const results = await deps.adminRepository.batch([
 					tenantQ,
 					membershipsQ,
 					tracksQ,
-					db.update(playlistTracks)
-						.set({ deletedAt: n })
-						.where(and(inArray(playlistTracks.playlistId, playlistIds), isNull(playlistTracks.deletedAt))),
+					...playlistTrackQueries,
 					playlistsQ,
 					auditQ
 				] as const);

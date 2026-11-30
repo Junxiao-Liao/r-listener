@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { artists, trackArtists } from '../artists/artists.orm';
+import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
 import { auditLogs } from '../audit/audit.orm';
 import type { Db } from '../db';
+import { collectInBatches, runInBatches } from '../db/batch';
 import { encodeBase64Cursor, decodeBase64Cursor } from '../shared/cursor';
 import { createId } from '../shared/id';
 import type { Id } from '../shared/shared.type';
@@ -70,7 +72,7 @@ export function createAdminTracksRepository(db: Db): AdminTracksRepository {
 				.offset(offset);
 
 			const page = rows.slice(0, query.limit);
-			const artistMap = await loadArtistsByTrackId(page.map((row) => row.track.id));
+			const artistMap = await loadArtistsByTrackIds(db, page.map((row) => row.track.id));
 
 			return {
 				items: page.map(({ track, tenantName, tenantDeletedAt }) => ({
@@ -84,16 +86,19 @@ export function createAdminTracksRepository(db: Db): AdminTracksRepository {
 			};
 		},
 		findTracksForDelete: async (trackIds) => {
-			if (trackIds.length === 0) return [];
-			const rows = await db
-				.select({
-					id: tracks.id,
-					tenantId: tracks.tenantId,
-					audioR2Key: tracks.audioR2Key,
-					sizeBytes: tracks.sizeBytes
-				})
-				.from(tracks)
-				.where(inArray(tracks.id, trackIds));
+			const uniqueTrackIds = [...new Set(trackIds)];
+			if (uniqueTrackIds.length === 0) return [];
+			const rows = await collectInBatches(uniqueTrackIds, async (batch) =>
+				db
+					.select({
+						id: tracks.id,
+						tenantId: tracks.tenantId,
+						audioR2Key: tracks.audioR2Key,
+						sizeBytes: tracks.sizeBytes
+					})
+					.from(tracks)
+					.where(inArray(tracks.id, batch))
+			);
 			return rows.map((row) => ({
 				id: row.id as Id<'track'>,
 				tenantId: row.tenantId as Id<'tenant'>,
@@ -102,25 +107,33 @@ export function createAdminTracksRepository(db: Db): AdminTracksRepository {
 			}));
 		},
 		findReferencedR2Keys: async (audioR2Keys, excludeTrackIds) => {
-			if (audioR2Keys.length === 0) return [];
-			const rows = await db
-				.select({
-					id: tracks.id,
-					audioR2Key: tracks.audioR2Key
-				})
-				.from(tracks)
-				.where(and(inArray(tracks.audioR2Key, audioR2Keys), isNull(tracks.deletedAt)));
+			const uniqueAudioR2Keys = [...new Set(audioR2Keys)];
+			if (uniqueAudioR2Keys.length === 0) return [];
+			const rows = await collectInBatches(uniqueAudioR2Keys, async (batch) =>
+				db
+					.select({
+						id: tracks.id,
+						audioR2Key: tracks.audioR2Key
+					})
+					.from(tracks)
+					.where(and(inArray(tracks.audioR2Key, batch), isNull(tracks.deletedAt)))
+			);
 			const excluded = new Set(excludeTrackIds);
 			return [...new Set(rows.filter((row) => !excluded.has(row.id as Id<'track'>)).map((row) => row.audioR2Key))];
 		},
 		hardDeleteTracks: async (trackIds) => {
-			if (trackIds.length === 0) return 0;
-			const existing = await db
-				.select({ id: tracks.id })
-				.from(tracks)
-				.where(inArray(tracks.id, trackIds));
+			const uniqueTrackIds = [...new Set(trackIds)];
+			if (uniqueTrackIds.length === 0) return 0;
+			const existing = await collectInBatches(uniqueTrackIds, async (batch) =>
+				db
+					.select({ id: tracks.id })
+					.from(tracks)
+					.where(inArray(tracks.id, batch))
+			);
 			if (existing.length === 0) return 0;
-			await db.delete(tracks).where(inArray(tracks.id, trackIds));
+			await runInBatches(uniqueTrackIds, async (batch) =>
+				db.delete(tracks).where(inArray(tracks.id, batch))
+			);
 			return existing.length;
 		},
 		insertTrackHardDeleteAuditLogs: async ({ actorId, now, entries }) => {
@@ -143,28 +156,6 @@ export function createAdminTracksRepository(db: Db): AdminTracksRepository {
 			}
 		}
 	};
-
-	async function loadArtistsByTrackId(trackIds: string[]) {
-		if (trackIds.length === 0) return new Map<string, Array<{ id: Id<'artist'>; name: string }>>();
-		const rows = await db
-			.select({
-				trackId: trackArtists.trackId,
-				id: artists.id,
-				name: artists.name
-			})
-			.from(trackArtists)
-			.innerJoin(artists, eq(artists.id, trackArtists.artistId))
-			.where(and(inArray(trackArtists.trackId, trackIds), isNull(artists.deletedAt)))
-			.orderBy(asc(trackArtists.trackId), asc(trackArtists.position));
-
-		const map = new Map<string, Array<{ id: Id<'artist'>; name: string }>>();
-		for (const row of rows) {
-			const list = map.get(row.trackId) ?? [];
-			list.push({ id: row.id as Id<'artist'>, name: row.name });
-			map.set(row.trackId, list);
-		}
-		return map;
-	}
 }
 
 function encodeCursor(offset: number): string {

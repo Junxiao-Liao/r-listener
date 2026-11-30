@@ -13,6 +13,7 @@ import type { AuditTargetType } from '../audit/audit.type';
 import { auditLogs } from '../audit/audit.orm';
 import { sessions } from '../auth/auth.orm';
 import type { Db } from '../db';
+import { collectInBatches, runInBatches } from '../db/batch';
 import { playlistTracks, playlists } from '../playlists/playlists.orm';
 import { encodeBase64Cursor, decodeBase64Cursor } from '../shared/cursor';
 import { createId } from '../shared/id';
@@ -322,10 +323,12 @@ export function createAdminRepository(db: Db): AdminRepository {
 				.where(and(eq(playlists.tenantId, tenantId), isNull(playlists.deletedAt)));
 			const playlistIds = playlistRows.map((playlist) => playlist.id);
 			if (playlistIds.length > 0) {
-				await db
-					.update(playlistTracks)
-					.set({ deletedAt: now })
-					.where(and(inArray(playlistTracks.playlistId, playlistIds), isNull(playlistTracks.deletedAt)));
+				await runInBatches(playlistIds, async (batch) =>
+					db
+						.update(playlistTracks)
+						.set({ deletedAt: now })
+						.where(and(inArray(playlistTracks.playlistId, batch), isNull(playlistTracks.deletedAt)))
+				);
 			}
 			await db
 				.update(playlists)
@@ -455,31 +458,37 @@ export function createAdminRepository(db: Db): AdminRepository {
 
 	async function workspaceCounts(userIds: string[]): Promise<Map<string, number>> {
 		if (userIds.length === 0) return new Map();
-		const rows = await db
-			.select({ userId: memberships.userId, count: sql<number>`count(*)` })
-			.from(memberships)
-			.where(and(inArray(memberships.userId, userIds), isNull(memberships.deletedAt)))
-			.groupBy(memberships.userId);
+		const rows = await collectInBatches(userIds, async (batch) =>
+			db
+				.select({ userId: memberships.userId, count: sql<number>`count(*)` })
+				.from(memberships)
+				.where(and(inArray(memberships.userId, batch), isNull(memberships.deletedAt)))
+				.groupBy(memberships.userId)
+		);
 		return countMap(rows, 'userId');
 	}
 
 	async function membershipCounts(tenantIds: string[]): Promise<Map<string, number>> {
 		if (tenantIds.length === 0) return new Map();
-		const rows = await db
-			.select({ tenantId: memberships.tenantId, count: sql<number>`count(*)` })
-			.from(memberships)
-			.where(and(inArray(memberships.tenantId, tenantIds), isNull(memberships.deletedAt)))
-			.groupBy(memberships.tenantId);
+		const rows = await collectInBatches(tenantIds, async (batch) =>
+			db
+				.select({ tenantId: memberships.tenantId, count: sql<number>`count(*)` })
+				.from(memberships)
+				.where(and(inArray(memberships.tenantId, batch), isNull(memberships.deletedAt)))
+				.groupBy(memberships.tenantId)
+		);
 		return countMap(rows, 'tenantId');
 	}
 
 	async function trackCountsForTenants(tenantIds: string[]): Promise<Map<string, number>> {
 		if (tenantIds.length === 0) return new Map();
-		const rows = await db
-			.select({ tenantId: tracks.tenantId, count: sql<number>`count(*)` })
-			.from(tracks)
-			.where(and(inArray(tracks.tenantId, tenantIds), isNull(tracks.deletedAt)))
-			.groupBy(tracks.tenantId);
+		const rows = await collectInBatches(tenantIds, async (batch) =>
+			db
+				.select({ tenantId: tracks.tenantId, count: sql<number>`count(*)` })
+				.from(tracks)
+				.where(and(inArray(tracks.tenantId, batch), isNull(tracks.deletedAt)))
+				.groupBy(tracks.tenantId)
+		);
 		return countMap(rows, 'tenantId');
 	}
 
