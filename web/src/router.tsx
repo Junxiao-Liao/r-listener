@@ -14,6 +14,8 @@ import { PlaylistsPage } from './features/playlists/PlaylistsPage';
 import { PlaylistDetailPage } from './features/playlists/PlaylistDetailPage';
 import { UploadPage } from './features/upload/UploadPage';
 import { TrackDetailPage } from './features/tracks/TrackDetailPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { TenantsPage } from './features/tenants/TenantsPage';
 
 function page(title: string) {
 	return <PlaceholderPage title={title} />;
@@ -45,9 +47,9 @@ export const router = createBrowserRouter([
 			{ path: 'playlists/:playlistId', element: <PlaylistDetailPage /> },
 			{ path: 'search', element: <SearchPage /> },
 			{ path: 'upload', element: <UploadPage /> },
-			{ path: 'settings', element: page('Settings') },
+			{ path: 'settings', element: <SettingsPage /> },
 			{ path: 'settings/change-password', element: <ChangePasswordPage /> },
-			{ path: 'tenants', element: page('Workspaces') },
+			{ path: 'tenants', element: <TenantsPage /> },
 			{ path: 'admin', element: page('Admin') },
 			{ path: '*', element: page('Not found') }
 		]
