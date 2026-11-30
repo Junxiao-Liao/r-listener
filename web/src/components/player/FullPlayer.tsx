@@ -10,6 +10,7 @@ import { usePlayerUiStore } from '../../stores/ui/player-ui';
 import { CoverArt } from './CoverArt';
 import { formatDuration } from './format';
 import { TransportControls } from './TransportControls';
+import { LyricsView } from './LyricsView';
 
 export function FullPlayer() {
 	const { t } = useTranslation();
@@ -57,13 +58,7 @@ export function FullPlayer() {
 							<Tab value="player" label={t('nav_player')} />
 							<Tab value="lyrics" label={t('player_view_lyrics')} icon={<LyricsRoundedIcon />} iconPosition="start" />
 						</Tabs>
-						{tab === 'lyrics' ? (
-							<Box sx={{ width: '100%', minHeight: 180, p: 3, borderRadius: 4, bgcolor: 'action.hover' }}>
-								<Typography color="text.secondary" sx={{ textAlign: 'center' }}>
-									{item.track.lyricsStatus === 'none' ? t('lyrics_status_none') : 'Synced lyrics arrive in the next surface.'}
-								</Typography>
-							</Box>
-						) : null}
+						{tab === 'lyrics' ? <LyricsView track={item.track} /> : null}
 						<Box sx={{ width: '100%' }}>
 							<Slider
 								aria-label={t('player_seek')}
