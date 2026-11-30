@@ -359,5 +359,14 @@
 	"sort_recently_updated": "Recently updated",
 	"sort_duration_short": "Duration (short first)",
 	"sort_position": "Position",
-	"sort_artist_asc": "Artist A–Z"
+	"sort_artist_asc": "Artist A–Z",
+	"state_loading": "Loading",
+	"state_retry": "Retry",
+	"state_error": "Something went wrong.",
+	"state_empty": "Nothing here yet.",
+	"app_error_title": "Something went wrong",
+	"app_error_description": "The application hit an unexpected error.",
+	"app_error_home": "Back to home",
+	"not_found_title": "Page not found",
+	"not_found_description": "The page you requested does not exist."
 }

@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { AppShell } from './layout/AppShell';
 import { RequireAuth } from './layout/RequireAuth';
-import { PlaceholderPage } from './features/placeholder/PlaceholderPage';
+import { AppErrorPage, NotFoundPage } from './features/placeholder/AppErrorPage';
 import { DesignGallery } from './features/design/DesignGallery';
 import { SigninPage } from './features/auth/SigninPage';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
@@ -18,10 +18,6 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { TenantsPage } from './features/tenants/TenantsPage';
 import { AdminPage } from './features/admin/AdminPage';
 
-function page(title: string) {
-	return <PlaceholderPage title={title} />;
-}
-
 export const router = createBrowserRouter([
 	{
 		path: '/signin',
@@ -33,6 +29,7 @@ export const router = createBrowserRouter([
 	},
 	{
 		path: '/',
+		errorElement: <AppErrorPage />,
 		element: (
 			<RequireAuth>
 				<AppShell />
@@ -52,7 +49,7 @@ export const router = createBrowserRouter([
 			{ path: 'settings/change-password', element: <ChangePasswordPage /> },
 			{ path: 'tenants', element: <TenantsPage /> },
 			{ path: 'admin', element: <AdminPage /> },
-			{ path: '*', element: page('Not found') }
+			{ path: '*', element: <NotFoundPage /> }
 		]
 	}
 ]);

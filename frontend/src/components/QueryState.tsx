@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 
 export type QueryStateProps<T> = {
 	isPending: boolean;
@@ -14,11 +15,12 @@ export type QueryStateProps<T> = {
 };
 
 export function QueryState<T>(props: QueryStateProps<T>) {
+	const { t } = useTranslation();
 	if (props.isPending) {
 		return (
 			props.loading ?? (
 				<Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
-					<CircularProgress aria-label="Loading" />
+					<CircularProgress aria-label={t('state_loading')} />
 				</Box>
 			)
 		);
@@ -31,12 +33,12 @@ export function QueryState<T>(props: QueryStateProps<T>) {
 				action={
 					props.onRetry ? (
 						<Button color="inherit" size="small" onClick={props.onRetry}>
-							Retry
+							{t('state_retry')}
 						</Button>
 					) : undefined
 				}
 			>
-				{props.error instanceof Error ? props.error.message : 'Something went wrong.'}
+				{props.error instanceof Error ? props.error.message : t('state_error')}
 			</Alert>
 		);
 	}
@@ -46,7 +48,7 @@ export function QueryState<T>(props: QueryStateProps<T>) {
 		return (
 			props.emptyState ?? (
 				<Box sx={{ py: 8, textAlign: 'center' }}>
-					<Typography color="text.secondary">Nothing here yet.</Typography>
+					<Typography color="text.secondary">{t('state_empty')}</Typography>
 				</Box>
 			)
 		);
