@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Button, Card, CardActionArea, Stack, TextField, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
+import { PlaylistArtwork } from '../../components/media/PlaylistArtwork';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState';
 import { CardRailSkeleton } from '../../components/skeletons';
@@ -48,8 +48,8 @@ export function PlaylistsPage() {
 						{result.items.map((playlist) => (
 							<Card key={playlist.id}>
 								<CardActionArea component={RouterLink} to={`/playlists/${playlist.id}`} sx={{ p: 2 }}>
-									<Box sx={{ width: 72, height: 72, borderRadius: 4, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', mb: 2 }}>
-										<QueueMusicRoundedIcon sx={{ fontSize: 42 }} />
+									<Box sx={{ mb: 2 }}>
+										<PlaylistArtwork id={playlist.id} name={playlist.name} size={72} />
 									</Box>
 									<Typography noWrap sx={{ fontWeight: 650 }}>{playlist.name}</Typography>
 									<Typography variant="body2" color="text.secondary">

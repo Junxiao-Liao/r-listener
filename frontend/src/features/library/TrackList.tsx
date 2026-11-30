@@ -31,15 +31,15 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 							disablePadding
 							secondaryAction={
 								<Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-									<IconButton onClick={() => playTracks([track])} aria-label="Play">
+									<IconButton onClick={() => playTracks([track])} aria-label="Play" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
 										<PlayArrowRoundedIcon />
 									</IconButton>
 									<TrackActionsMenu track={track} />
 								</Stack>
 							}
 						>
-							<ListItemButton onClick={() => playTracks(tracks, index)} sx={{ py: 1.5, pr: 12 }}>
-								<CoverArt url={track.coverUrl} title={track.title} size={50} />
+							<ListItemButton onClick={() => playTracks(tracks, index)} sx={{ py: { xs: 1, sm: 1.5 }, pr: { xs: 7, sm: 12 }, alignItems: 'center' }}>
+								<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={50} mobileSize={46} />
 								<ListItemText
 									sx={{ ml: 1.5, minWidth: 0 }}
 									disableTypography
@@ -49,7 +49,7 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 										</Link>
 									}
 									secondary={
-										<Box sx={{ display: 'flex', gap: 0.5, minWidth: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+										<Box component="span" sx={{ display: 'block', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
 											{track.artists.map((artist, artistIndex) => (
 												<span key={artist.id}>
 													{artistIndex > 0 ? ', ' : ''}
@@ -64,11 +64,18 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 													</Link>
 												</span>
 											))}
-											{track.album ? <Typography component="span" variant="body2" color="text.secondary" noWrap> · {track.album}</Typography> : null}
+											{track.album ? (
+												<Typography component="span" variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+													 · {track.album}
+												</Typography>
+											) : null}
+											<Typography component="span" variant="body2" color="text.secondary" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+												 · {formatDuration(track.durationMs)}
+											</Typography>
 										</Box>
 									}
 								/>
-								<Typography variant="body2" color="text.secondary" sx={{ ml: 2, fontVariantNumeric: 'tabular-nums' }}>
+								<Typography variant="body2" color="text.secondary" sx={{ ml: 2, fontVariantNumeric: 'tabular-nums', display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
 									{formatDuration(track.durationMs)}
 								</Typography>
 							</ListItemButton>

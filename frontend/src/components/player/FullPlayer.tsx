@@ -45,11 +45,11 @@ export function FullPlayer() {
 			</AppBar>
 			{item ? (
 				<Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: { xs: 2, md: 5 }, overflow: 'auto' }}>
-					<Stack spacing={4} sx={{ width: 'min(760px, 100%)', alignItems: 'center' }}>
-						<CoverArt url={item.track.coverUrl} title={item.track.title} size={mobile ? 280 : 360} />
-						<Box sx={{ textAlign: 'center' }}>
-							<Typography variant={mobile ? 'h5' : 'h4'}>{item.track.title}</Typography>
-							<Typography variant="h6" color="text.secondary">
+					<Stack spacing={{ xs: 2.5, md: 4 }} sx={{ width: 'min(760px, 100%)', alignItems: 'center' }}>
+						<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={mobile ? 220 : 360} />
+						<Box sx={{ textAlign: 'center', minWidth: 0, width: '100%' }}>
+							<Typography variant={mobile ? 'h5' : 'h4'} sx={{ overflowWrap: 'anywhere' }}>{item.track.title}</Typography>
+							<Typography variant="h6" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
 								{item.track.artists.map((artist) => artist.name).join(', ') || 'Unknown artist'}
 							</Typography>
 							{item.track.album ? <Typography color="text.secondary">{item.track.album}</Typography> : null}

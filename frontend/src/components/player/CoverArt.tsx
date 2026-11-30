@@ -1,31 +1,28 @@
 import { Box } from '@mui/material';
-import MusicNoteRoundedIcon from '@mui/icons-material/MusicNoteRounded';
+import { GeneratedArtwork } from '../media/GeneratedArtwork';
+import { useArtworkSize } from '../media/useArtworkSize';
 
-export function CoverArt({ url, title, size = 56 }: { url: string | null; title: string; size?: number }) {
+type CoverArtProps = {
+	url: string | null;
+	title: string;
+	seed?: string;
+	size?: number;
+	mobileSize?: number;
+};
+
+export function CoverArt({ url, title, seed, size = 56, mobileSize }: CoverArtProps) {
+	const resolvedSize = useArtworkSize(size, mobileSize);
 	if (url) {
 		return (
 			<Box
 				component="img"
 				src={url}
 				alt={title}
-				sx={{ width: size, height: size, borderRadius: size > 100 ? 4 : 2, objectFit: 'cover', display: 'block', flexShrink: 0 }}
+				loading="lazy"
+				decoding="async"
+				sx={{ width: resolvedSize, height: resolvedSize, borderRadius: resolvedSize > 100 ? '24px' : '10px', objectFit: 'cover', display: 'block', flexShrink: 0 }}
 			/>
 		);
 	}
-	return (
-		<Box
-			sx={{
-				width: size,
-				height: size,
-				borderRadius: size > 100 ? 4 : 2,
-				display: 'grid',
-				placeItems: 'center',
-				bgcolor: 'action.selected',
-				color: 'text.secondary',
-				flexShrink: 0
-			}}
-		>
-			<MusicNoteRoundedIcon sx={{ fontSize: size * 0.45 }} />
-		</Box>
-	);
+	return <GeneratedArtwork kind="track" seed={seed ?? title} label={title} size={resolvedSize} />;
 }

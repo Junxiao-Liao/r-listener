@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Box, IconButton, LinearProgress, Paper, Slider, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Box, ButtonBase, IconButton, LinearProgress, Paper, Slider, Stack, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRounded';
@@ -65,7 +65,7 @@ export function PlayerBar() {
 				position: 'fixed',
 				left: { xs: 0, md: 88 },
 				right: 0,
-				bottom: { xs: 56, md: 0 },
+				bottom: { xs: 'calc(56px + env(safe-area-inset-bottom))', md: 0 },
 				zIndex: 30,
 				borderRadius: 0,
 				borderTop: 1,
@@ -74,31 +74,48 @@ export function PlayerBar() {
 			}}
 		>
 			<LinearProgress variant="determinate" value={progress} sx={{ height: 2 }} />
-			<Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr auto 1fr' }, alignItems: 'center', gap: 2, px: 2, py: 1, minHeight: 72 }}>
-				<Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-					<CoverArt url={item.track.coverUrl} title={item.track.title} size={52} />
-					<Box sx={{ minWidth: 0, cursor: 'pointer' }} onClick={() => setFullPlayerOpen(true)}>
-						<Typography variant="body2" noWrap sx={{ fontWeight: 650 }}>{item.track.title}</Typography>
-						<Typography variant="caption" color="text.secondary" noWrap>
-							{item.track.artists.map((artist) => artist.name).join(', ') || item.track.album || 'Unknown artist'}
-						</Typography>
+			<Box
+				sx={{
+					display: 'grid',
+					gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', md: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
+					alignItems: 'center',
+					gap: { xs: 1, md: 2 },
+					px: { xs: 1, sm: 2 },
+					py: { xs: 0.75, md: 1 },
+					minHeight: { xs: 68, md: 72 }
+				}}
+			>
+				<ButtonBase
+					onClick={() => setFullPlayerOpen(true)}
+					aria-label={`${t('player_open_full')}: ${item.track.title}`}
+					sx={{ width: '100%', minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', borderRadius: 2, px: 0.25 }}
+				>
+					<Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, md: 1.5 }, minWidth: 0, width: '100%' }}>
+						<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={52} mobileSize={48} />
+						<Box sx={{ minWidth: 0, flex: 1 }}>
+							<Typography variant="body2" noWrap sx={{ fontWeight: 650 }}>{item.track.title}</Typography>
+							<Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+								{item.track.artists.map((artist) => artist.name).join(', ') || item.track.album || 'Unknown artist'}
+							</Typography>
+						</Box>
 					</Box>
-				</Stack>
-				<Box sx={{ display: { xs: 'none', md: 'block' }, minWidth: 420 }}>
+				</ButtonBase>
+				<Box sx={{ display: { xs: 'none', md: 'block' }, width: 'min(520px, 42vw)', justifySelf: 'center' }}>
 					<TransportControls />
 					<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-						<Typography variant="caption" color="text.secondary" sx={{ width: 42, textAlign: 'right' }}>{formatDuration(positionMs)}</Typography>
+						<Typography variant="caption" color="text.secondary" sx={{ width: 42, textAlign: 'right', flexShrink: 0 }}>{formatDuration(positionMs)}</Typography>
 						<Slider
 							size="small"
 							aria-label={t('player_seek')}
 							value={Math.min(positionMs, durationMs || positionMs)}
 							max={durationMs || 1}
 							onChange={(_, value) => seek(Array.isArray(value) ? (value[0] ?? 0) : value)}
+							sx={{ flex: 1 }}
 						/>
-						<Typography variant="caption" color="text.secondary" sx={{ width: 42 }}>{formatDuration(durationMs)}</Typography>
+						<Typography variant="caption" color="text.secondary" sx={{ width: 42, flexShrink: 0 }}>{formatDuration(durationMs)}</Typography>
 					</Stack>
 				</Box>
-				<Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+				<Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}>
 					{!mobile ? (
 						<>
 							<IconButton onClick={toggleMute} aria-label="Mute">
@@ -115,7 +132,7 @@ export function PlayerBar() {
 								sx={{ width: 90 }}
 							/>
 						</>
-					) : <TransportControls />}
+					) : <TransportControls compact />}
 					<IconButton onClick={() => setQueueOpen(true)} aria-label={t('player_view_queue')}>
 						<QueueMusicRoundedIcon />
 					</IconButton>

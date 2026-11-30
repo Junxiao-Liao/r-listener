@@ -57,8 +57,13 @@ export function QueuePanel() {
 
 	return (
 		<>
-			<Drawer anchor="right" open={open} onClose={() => setOpen(false)}>
-				<Box sx={{ width: mobile ? '100vw' : 430, maxWidth: '100vw', height: '100%', display: 'flex', flexDirection: 'column' }}>
+			<Drawer
+				anchor="right"
+				open={open}
+				onClose={() => setOpen(false)}
+				sx={{ '& .MuiDrawer-paper': { width: mobile ? '100vw' : 430, maxWidth: '100vw', borderTopLeftRadius: mobile ? 0 : 24, borderBottomLeftRadius: mobile ? 0 : 24 } }}
+			>
+				<Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
 					<Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 2, borderBottom: 1, borderColor: 'divider' }}>
 						<Box sx={{ flex: 1 }}>
 							<Typography variant="h6">{t('queue_title')}</Typography>
@@ -115,9 +120,9 @@ export function QueuePanel() {
 												</IconButton>
 											}
 										>
-											<ListItemButton onClick={() => playItem(item.id)} selected={current} sx={{ py: 1.5, pr: 7 }}>
-												<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab' }} aria-label={t('queue_reorder_handle')} />
-												<CoverArt url={item.track.coverUrl} title={item.track.title} size={44} />
+											<ListItemButton onClick={() => playItem(item.id)} selected={current} sx={{ py: { xs: 1, sm: 1.5 }, pr: { xs: 6, sm: 7 }, alignItems: 'center' }}>
+												<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab', display: { xs: 'none', sm: 'block' } }} aria-label={t('queue_reorder_handle')} />
+												<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={44} />
 												<ListItemText
 													sx={{ ml: 1.5, minWidth: 0 }}
 													primary={item.track.title}

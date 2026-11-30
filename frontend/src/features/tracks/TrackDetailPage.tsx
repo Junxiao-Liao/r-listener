@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
 import { CoverArt } from '../../components/player/CoverArt';
+import { MediaHero } from '../../components/media/MediaHero';
 import { formatDuration } from '../../components/player/format';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { useTrackQuery } from '../../queries/tracks';
@@ -75,24 +76,22 @@ export function TrackDetailPage() {
 		<QueryState isPending={query.isPending} isError={query.isError} error={query.error} data={query.data} loading={<TrackListSkeleton rows={4} />} onRetry={() => void query.refetch()}>
 			{(track) => (
 				<Stack spacing={4}>
-					<Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'flex-end' } }}>
-						<CoverArt url={track.coverUrl} title={track.title} size={180} />
-						<Box sx={{ flex: 1, minWidth: 0 }}>
-							<Typography variant="h4">{track.title}</Typography>
-							<Typography variant="h6" color="text.secondary">{track.artists.map((artist) => artist.name).join(', ')}</Typography>
-							<Typography color="text.secondary">
-								{[track.album, track.year, track.genre, formatDuration(track.durationMs)].filter(Boolean).join(' · ')}
-							</Typography>
-						</Box>
-						<Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-							<Button variant="contained" startIcon={<PlayArrowRoundedIcon />} onClick={() => playTracks([track])}>Play</Button>
-							<Button startIcon={<QueueMusicRoundedIcon />} onClick={() => enqueueTracks([track])}>{t('queue_add_to_end')}</Button>
-							<Button startIcon={<LyricsRoundedIcon />} disabled={!canEdit} onClick={() => setLyricsOpen(true)}>{t('lyrics_title')}</Button>
-							<Button startIcon={<EditRoundedIcon />} disabled={!canEdit} onClick={() => setEditOpen(true)}>{t('track_edit')}</Button>
-							<Button color="error" startIcon={<DeleteOutlineRoundedIcon />} disabled={!canEdit} onClick={() => setDeleteOpen(true)}>Delete</Button>
-						</Stack>
-					</Stack>
-					<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 2 }}>
+					<MediaHero
+						artwork={<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={180} mobileSize={112} />}
+						title={track.title}
+						subtitle={track.artists.map((artist) => artist.name).join(', ')}
+						meta={[track.album, track.year, track.genre, formatDuration(track.durationMs)].filter(Boolean).join(' · ')}
+						actions={(
+							<>
+								<Button variant="contained" startIcon={<PlayArrowRoundedIcon />} onClick={() => playTracks([track])}>Play</Button>
+								<Button startIcon={<QueueMusicRoundedIcon />} onClick={() => enqueueTracks([track])}>{t('queue_add_to_end')}</Button>
+								<Button startIcon={<LyricsRoundedIcon />} disabled={!canEdit} onClick={() => setLyricsOpen(true)}>{t('lyrics_title')}</Button>
+								<Button startIcon={<EditRoundedIcon />} disabled={!canEdit} onClick={() => setEditOpen(true)}>{t('track_edit')}</Button>
+								<Button color="error" startIcon={<DeleteOutlineRoundedIcon />} disabled={!canEdit} onClick={() => setDeleteOpen(true)}>Delete</Button>
+							</>
+						)}
+					/>
+					<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: { xs: 1.5, sm: 2 } }}>
 						{[
 							['Status', track.status],
 							['Format', track.contentType],
@@ -102,7 +101,7 @@ export function TrackDetailPage() {
 							['Updated', new Date(track.updatedAt).toLocaleString()]
 						].map(([label, value]) => (
 							<Card key={label} variant="outlined">
-								<CardContent>
+								<CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
 									<Typography variant="caption" color="text.secondary">{label}</Typography>
 									<Typography sx={{ fontWeight: 650 }}>{value}</Typography>
 								</CardContent>

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import { Box, Card, CardActionArea, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
-import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
+import { ArtistAvatar } from '../../components/media/ArtistAvatar';
+import { PlaylistArtwork } from '../../components/media/PlaylistArtwork';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useSearchQuery } from '../../queries/search';
@@ -80,7 +80,9 @@ export function SearchPage() {
 										{results.artists.map((artist) => (
 											<Card key={artist.id}>
 												<CardActionArea component={RouterLink} to={`/artists/${artist.id}`} sx={{ p: 2 }}>
-													<PersonRoundedIcon color="primary" sx={{ fontSize: 42, mb: 1 }} />
+													<Box sx={{ mb: 1 }}>
+														<ArtistAvatar id={artist.id} name={artist.name} size={56} />
+													</Box>
 													<Typography noWrap sx={{ fontWeight: 650 }}>{artist.name}</Typography>
 												</CardActionArea>
 											</Card>
@@ -95,7 +97,9 @@ export function SearchPage() {
 										{results.playlists.map((playlist) => (
 											<Card key={playlist.id}>
 												<CardActionArea component={RouterLink} to={`/playlists/${playlist.id}`} sx={{ p: 2 }}>
-													<QueueMusicRoundedIcon color="primary" sx={{ fontSize: 42, mb: 1 }} />
+													<Box sx={{ mb: 1 }}>
+														<PlaylistArtwork id={playlist.id} name={playlist.name} size={56} />
+													</Box>
 													<Typography noWrap sx={{ fontWeight: 650 }}>{playlist.name}</Typography>
 													<Typography variant="body2" color="text.secondary">
 														{playlist.trackCount} tracks · {formatDuration(playlist.totalDurationMs)}

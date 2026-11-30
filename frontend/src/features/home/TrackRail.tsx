@@ -18,7 +18,7 @@ export function TrackRail({ items }: { items: TrackRailItem[] }) {
 			{items.map((item) => (
 				<Card key={`${item.track.id}-${item.positionMs ?? 0}`} sx={{ scrollSnapAlign: 'start' }}>
 					<CardActionArea onClick={() => playTracks([item.track], 0, item.positionMs)} sx={{ p: 1.5, height: '100%' }}>
-						<CoverArt url={item.track.coverUrl} title={item.track.title} size={150} />
+						<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={150} mobileSize={140} />
 						<CardContent sx={{ px: 0, pb: 0, pt: 1.5, '&:last-child': { pb: 0 } }}>
 							<Typography variant="body2" noWrap sx={{ fontWeight: 650 }}>{item.track.title}</Typography>
 							<Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>

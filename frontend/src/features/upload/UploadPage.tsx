@@ -110,12 +110,12 @@ export function UploadPage() {
 			</Card>
 			{entries.length > 0 ? (
 				<Stack spacing={2}>
-					<Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+					<Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
 						<Button variant="contained" disabled={running || entries.every((entry) => entry.status === 'done')} onClick={() => void startUpload()}>
 							{running ? t('upload_progress_uploading') : t('upload_review_start', { count: entries.filter((entry) => entry.status !== 'done').length })}
 						</Button>
 						<Button disabled={running} onClick={() => setEntries([])}>{t('admin_clear')}</Button>
-						<LinearProgress variant="determinate" value={progress} sx={{ flex: 1 }} />
+						<LinearProgress variant="determinate" value={progress} sx={{ flex: '1 1 160px', minWidth: 140 }} />
 					</Box>
 					{entries.map((entry) => (
 						<Card key={entry.id} variant="outlined">

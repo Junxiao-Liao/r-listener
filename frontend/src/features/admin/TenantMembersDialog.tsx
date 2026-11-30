@@ -34,13 +34,13 @@ export function TenantMembersDialog({ tenant, open, onClose }: { tenant: Tenant 
 				<Stack spacing={2} sx={{ pt: 1 }}>
 					{error ? <Alert severity="error">{error.message}</Alert> : null}
 					<Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-						<FormControl sx={{ minWidth: 180, flex: 1 }} size="small">
+						<FormControl sx={{ minWidth: { xs: 130, sm: 180 }, flex: 1 }} size="small">
 							<InputLabel id="admin-add-member-label">{t('admin_add_member')}</InputLabel>
 							<Select labelId="admin-add-member-label" id="admin-add-member" label={t('admin_add_member')} value={newUserId} onChange={(event) => setNewUserId(event.target.value)}>
 								{availableUsers.map((user) => <MenuItem key={user.id} value={user.id}>{user.username}</MenuItem>)}
 							</Select>
 						</FormControl>
-						<FormControl sx={{ minWidth: 120 }} size="small">
+						<FormControl sx={{ minWidth: { xs: 104, sm: 120 } }} size="small">
 							<InputLabel id="admin-new-role-label">Role</InputLabel>
 							<Select labelId="admin-new-role-label" id="admin-new-role" label="Role" value={newRole} onChange={(event) => setNewRole(event.target.value as TenantRole)}>
 								<MenuItem value="owner">{t('admin_role_owner')}</MenuItem>
@@ -63,9 +63,24 @@ export function TenantMembersDialog({ tenant, open, onClose }: { tenant: Tenant 
 						{(items) => (
 							<List disablePadding>
 								{items.map((member) => (
-									<ListItem
-										key={member.user.id}
-										secondaryAction={
+									<ListItem key={member.user.id} sx={{ flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: 1, py: 1.5 }}>
+										<Box sx={{ flex: 1, minWidth: 0 }}>
+											<ListItemText primary={member.user.username} secondary={member.user.isActive ? t('admin_user_status_active') : t('admin_user_status_inactive')} />
+										</Box>
+										<Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
+											<FormControl size="small" sx={{ minWidth: 112 }}>
+												<Select
+													value={member.role}
+													disabled={updateMembership.isPending || !tenant}
+													onChange={(event) => {
+														if (tenant) updateMembership.mutate({ tenantId: tenant.id, userId: member.user.id, role: event.target.value as TenantRole });
+													}}
+												>
+													<MenuItem value="owner">{t('admin_role_owner')}</MenuItem>
+													<MenuItem value="member">{t('admin_role_member')}</MenuItem>
+													<MenuItem value="viewer">{t('admin_role_viewer')}</MenuItem>
+												</Select>
+											</FormControl>
 											<IconButton
 												aria-label={t('admin_remove_member')}
 												color="error"
@@ -76,22 +91,7 @@ export function TenantMembersDialog({ tenant, open, onClose }: { tenant: Tenant 
 											>
 												<DeleteOutlineRoundedIcon />
 											</IconButton>
-										}
-									>
-										<ListItemText primary={member.user.username} secondary={member.user.isActive ? t('admin_user_status_active') : t('admin_user_status_inactive')} />
-										<FormControl size="small" sx={{ minWidth: 112, mr: 1 }}>
-											<Select
-												value={member.role}
-												disabled={updateMembership.isPending || !tenant}
-												onChange={(event) => {
-													if (tenant) updateMembership.mutate({ tenantId: tenant.id, userId: member.user.id, role: event.target.value as TenantRole });
-												}}
-											>
-												<MenuItem value="owner">{t('admin_role_owner')}</MenuItem>
-												<MenuItem value="member">{t('admin_role_member')}</MenuItem>
-												<MenuItem value="viewer">{t('admin_role_viewer')}</MenuItem>
-											</Select>
-										</FormControl>
+										</Stack>
 									</ListItem>
 								))}
 							</List>

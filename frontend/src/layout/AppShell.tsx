@@ -135,7 +135,7 @@ export function AppShell() {
 				</Box>
 			) : null}
 
-			<Box sx={{ flex: 1, minWidth: 0, pb: { xs: 18, md: 10 } }}>
+			<Box sx={{ flex: 1, minWidth: 0, pb: { xs: 'calc(154px + env(safe-area-inset-bottom))', md: 10 } }}>
 				<AppBar position="sticky" color="transparent" elevation={0} sx={{ backdropFilter: 'blur(16px)', borderBottom: 1, borderColor: 'divider' }}>
 					<Toolbar sx={{ gap: 1 }}>
 						{!desktop ? <BrandMark color="primary" sx={{ fontSize: 34 }} /> : null}
@@ -165,7 +165,18 @@ export function AppShell() {
 			{!desktop ? (
 				<BottomNavigation
 					showLabels
-					sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderTop: 1, borderColor: 'divider', zIndex: 20 }}
+					sx={{
+						position: 'fixed',
+						bottom: 0,
+						left: 0,
+						right: 0,
+						height: 'calc(56px + env(safe-area-inset-bottom))',
+						pb: 'env(safe-area-inset-bottom)',
+						boxSizing: 'border-box',
+						borderTop: 1,
+						borderColor: 'divider',
+						zIndex: 20
+					}}
 					value={visibleNavItems.findIndex((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))}
 				>
 					{visibleNavItems.map((item) => {

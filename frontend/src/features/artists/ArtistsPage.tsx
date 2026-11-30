@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Card, CardActionArea, Stack, TextField, Typography } from '@mui/material';
-import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import { ArtistAvatar } from '../../components/media/ArtistAvatar';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useArtistsQuery } from '../../queries/artists';
@@ -37,8 +37,8 @@ export function ArtistsPage() {
 						{result.items.map((artist) => (
 							<Card key={artist.id}>
 								<CardActionArea component={RouterLink} to={`/artists/${artist.id}`} sx={{ p: 2, textAlign: 'center' }}>
-									<Box sx={{ width: 72, height: 72, mx: 'auto', mb: 1.5, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText' }}>
-										<PersonRoundedIcon sx={{ fontSize: 42 }} />
+									<Box sx={{ mx: 'auto', mb: 1.5, width: 72, height: 72 }}>
+										<ArtistAvatar id={artist.id} name={artist.name} size={72} />
 									</Box>
 									<Typography noWrap sx={{ fontWeight: 650 }}>{artist.name}</Typography>
 								</CardActionArea>

@@ -9,7 +9,7 @@ import RepeatOneRoundedIcon from '@mui/icons-material/RepeatOneRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '../../stores/player/player-store';
 
-export function TransportControls({ size = 'medium' }: { size?: 'medium' | 'large' }) {
+export function TransportControls({ size = 'medium', compact = false }: { size?: 'medium' | 'large'; compact?: boolean }) {
 	const { t } = useTranslation();
 	const status = usePlayerStore((state) => state.status);
 	const shuffle = usePlayerStore((state) => state.shuffle);
@@ -25,17 +25,21 @@ export function TransportControls({ size = 'medium' }: { size?: 'medium' | 'larg
 	const nextRepeat = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
 
 	return (
-		<Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'center' }}>
-			<Tooltip title={t('player_shuffle')}>
-				<IconButton color={shuffle ? 'primary' : 'default'} onClick={toggleShuffle} aria-label={t('player_shuffle')}>
-					<ShuffleRoundedIcon />
-				</IconButton>
-			</Tooltip>
-			<Tooltip title={t('player_prev')}>
-				<IconButton onClick={previous} aria-label={t('player_prev')}>
-					<SkipPreviousRoundedIcon sx={{ fontSize: iconSize * 0.8 }} />
-				</IconButton>
-			</Tooltip>
+		<Stack direction="row" spacing={compact ? 0.25 : 1} sx={{ alignItems: 'center', justifyContent: 'center' }}>
+			{!compact ? (
+				<Tooltip title={t('player_shuffle')}>
+					<IconButton color={shuffle ? 'primary' : 'default'} onClick={toggleShuffle} aria-label={t('player_shuffle')}>
+						<ShuffleRoundedIcon />
+					</IconButton>
+				</Tooltip>
+			) : null}
+			{!compact ? (
+				<Tooltip title={t('player_prev')}>
+					<IconButton onClick={previous} aria-label={t('player_prev')}>
+						<SkipPreviousRoundedIcon sx={{ fontSize: iconSize * 0.8 }} />
+					</IconButton>
+				</Tooltip>
+			) : null}
 			<IconButton
 				color="primary"
 				onClick={togglePlay}
@@ -49,11 +53,13 @@ export function TransportControls({ size = 'medium' }: { size?: 'medium' | 'larg
 					<SkipNextRoundedIcon sx={{ fontSize: iconSize * 0.8 }} />
 				</IconButton>
 			</Tooltip>
-			<Tooltip title="Repeat">
-				<IconButton color={repeatMode === 'off' ? 'default' : 'primary'} onClick={() => setRepeatMode(nextRepeat)} aria-label="Repeat">
-					{repeatMode === 'one' ? <RepeatOneRoundedIcon /> : <RepeatRoundedIcon />}
-				</IconButton>
-			</Tooltip>
+			{!compact ? (
+				<Tooltip title="Repeat">
+					<IconButton color={repeatMode === 'off' ? 'default' : 'primary'} onClick={() => setRepeatMode(nextRepeat)} aria-label="Repeat">
+						{repeatMode === 'one' ? <RepeatOneRoundedIcon /> : <RepeatRoundedIcon />}
+					</IconButton>
+				</Tooltip>
+			) : null}
 		</Stack>
 	);
 }

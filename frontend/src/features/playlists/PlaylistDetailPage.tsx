@@ -6,7 +6,8 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
-import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
+import { PlaylistArtwork } from '../../components/media/PlaylistArtwork';
+import { MediaHero } from '../../components/media/MediaHero';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
@@ -46,30 +47,26 @@ export function PlaylistDetailPage() {
 		<Stack spacing={4}>
 			<QueryState isPending={playlist.isPending} isError={playlist.isError} error={playlist.error} data={playlist.data} loading={<TrackListSkeleton rows={2} />} onRetry={() => void playlist.refetch()}>
 				{(detail) => (
-					<Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'flex-end' } }}>
-						<Box sx={{ width: 132, height: 132, borderRadius: 5, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', flexShrink: 0 }}>
-							<QueueMusicRoundedIcon sx={{ fontSize: 72 }} />
-						</Box>
-						<Box sx={{ flex: 1, minWidth: 0 }}>
-							<Typography variant="h4">{detail.name}</Typography>
-							{detail.description ? <Typography color="text.secondary">{detail.description}</Typography> : null}
-							<Typography color="text.secondary">
-								{t('playlists_track_count', { count: detail.trackCount })} · {t('playlist_detail_total_duration', { duration: formatDuration(detail.totalDurationMs) })}
-							</Typography>
-						</Box>
-						<Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-							<Button variant="contained" startIcon={<PlayArrowRoundedIcon />} disabled={playableTracks.length === 0} onClick={() => playTracks(playableTracks)}>{t('playlist_detail_play')}</Button>
-							<Button startIcon={<AddRoundedIcon />} onClick={() => setAddOpen(true)}>{t('playlist_detail_add_music')}</Button>
-							<Button startIcon={<EditRoundedIcon />} onClick={() => setEditOpen(true)}>{t('playlist_detail_edit')}</Button>
-							<Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setDeleteOpen(true)}>{t('playlist_edit_delete')}</Button>
-						</Stack>
-					</Stack>
+					<MediaHero
+						artwork={<PlaylistArtwork id={detail.id} name={detail.name} size={132} mobileSize={96} />}
+						title={detail.name}
+						description={detail.description}
+						meta={`${t('playlists_track_count', { count: detail.trackCount })} · ${t('playlist_detail_total_duration', { duration: formatDuration(detail.totalDurationMs) })}`}
+						actions={(
+							<>
+								<Button variant="contained" startIcon={<PlayArrowRoundedIcon />} disabled={playableTracks.length === 0} onClick={() => playTracks(playableTracks)}>{t('playlist_detail_play')}</Button>
+								<Button startIcon={<AddRoundedIcon />} onClick={() => setAddOpen(true)}>{t('playlist_detail_add_music')}</Button>
+								<Button startIcon={<EditRoundedIcon />} onClick={() => setEditOpen(true)}>{t('playlist_detail_edit')}</Button>
+								<Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setDeleteOpen(true)}>{t('playlist_edit_delete')}</Button>
+							</>
+						)}
+					/>
 				)}
 			</QueryState>
 			<QueryState isPending={tracks.isPending} isError={tracks.isError} error={tracks.error} data={items} loading={<TrackListSkeleton rows={7} />} empty={items.length === 0} emptyState={<Alert severity="info">{t('playlist_detail_empty')}</Alert>} onRetry={() => void tracks.refetch()}>
 				{(list) => (
 					<Box>
-						<Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('playlist_reorder_hint')}</Typography>
+						<Typography variant="body2" color="text.secondary" sx={{ mb: 1, display: { xs: 'none', sm: 'block' } }}>{t('playlist_reorder_hint')}</Typography>
 						<List disablePadding>
 							{list.map((item, index) => (
 								<Box key={item.trackId}>
@@ -86,15 +83,16 @@ export function PlaylistDetailPage() {
 											</IconButton>
 										}
 									>
-										<ListItemButton onClick={() => playTracks(playableTracks, index)} sx={{ py: 1.5, pr: 8 }}>
-											<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab' }} />
-											<CoverArt url={item.track.coverUrl} title={item.track.title} size={46} />
+										<ListItemButton onClick={() => playTracks(playableTracks, index)} sx={{ py: { xs: 1, sm: 1.5 }, pr: { xs: 6, sm: 8 }, alignItems: 'center' }}>
+											<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab', display: { xs: 'none', sm: 'block' } }} />
+											<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={46} />
 											<ListItemText
-												sx={{ ml: 1.5 }}
+												sx={{ ml: 1.5, minWidth: 0 }}
 												primary={item.track.title}
 												secondary={`${item.track.artists.map((artist) => artist.name).join(', ')} · ${formatDuration(item.track.durationMs)}`}
+												slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
 											/>
-											<Typography variant="body2" color="text.secondary">{index + 1}</Typography>
+											<Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>{index + 1}</Typography>
 										</ListItemButton>
 									</ListItem>
 									{index < list.length - 1 ? <Divider variant="inset" component="li" /> : null}
