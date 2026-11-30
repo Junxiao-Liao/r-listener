@@ -6,6 +6,10 @@
     - Make modules self-contained and orthogonal. Split into small pieces with one responsibility.
 - TDD (Test driven dev). Write tests first, as complete as possible.
 
+# General
+
+- Git: always commit with details, never with agent attributions.
+
 # Docs
 
 See `./docs/`
