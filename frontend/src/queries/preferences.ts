@@ -16,25 +16,3 @@ export function useUpdatePreferencesMutation() {
 		}
 	});
 }
-
-export function useSignoutMutation() {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: () => api.auth.signout.$post().then((response) => parseApiResponse<undefined>(response)),
-		onSuccess: () => {
-			queryClient.clear();
-		}
-	});
-}
-
-export function useSwitchTenantMutation() {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: (tenantId: string) =>
-			api.auth['switch-tenant'].$post({ json: { tenantId } }).then((response) => parseApiResponse<SessionDto>(response)),
-		onSuccess: (session) => {
-			queryClient.setQueryData(sessionKeys.session, session);
-			void queryClient.invalidateQueries();
-		}
-	});
-}

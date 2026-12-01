@@ -368,5 +368,20 @@
 	"app_error_description": "The application hit an unexpected error.",
 	"app_error_home": "Back to home",
 	"not_found_title": "Page not found",
-	"not_found_description": "The page you requested does not exist."
+	"not_found_description": "The page you requested does not exist.",
+	"action_back": "Back",
+	"library_collection_subtitle": "Your complete collection, kept in sync on this device.",
+	"library_play_all": "Play library",
+	"library_shuffle_all": "Shuffle",
+	"library_syncing": "Syncing library…",
+	"library_offline_cache": "Offline copy. Reconnect to sync changes.",
+	"home_quick_actions": "Quick actions",
+	"home_listen_now": "Listen now",
+	"track_details_title": "Track details",
+	"player_now_playing": "Now playing",
+	"track_field_status": "Status",
+	"home_greeting_morning": "Good morning",
+	"home_greeting_afternoon": "Good afternoon",
+	"home_greeting_evening": "Good evening",
+	"home_hero_subtitle": "Pick up where you left off, or press play and let your library carry the moment."
 }

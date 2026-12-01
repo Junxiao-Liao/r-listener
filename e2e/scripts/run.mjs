@@ -13,7 +13,6 @@ const workdir = mkdtempSync(path.join(tmpdir(), 'r-listener-e2e-'));
 const stateDir = path.join(workdir, 'state');
 const seedPath = path.join(workdir, 'seed.sql');
 const backendLogPath = path.join(workdir, 'backend.log');
-const frontendLogPath = path.join(workdir, 'web.log');
 mkdirSync(stateDir, { recursive: true });
 
 const processes = [];
@@ -92,32 +91,27 @@ process.on('SIGINT', () => void cleanup().then(() => process.exit(130)));
 process.on('SIGTERM', () => void cleanup().then(() => process.exit(143)));
 
 try {
+	run('npm', ['run', 'build'], frontendRoot);
 	run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'r-listener', '--local', '--persist-to', stateDir, '--force'], backendRoot);
 	writeFileSync(seedPath, execFileSync('node', [path.join(e2eRoot, 'scripts', 'seed.mjs')], { encoding: 'utf8', cwd: root }));
 	run('npx', ['wrangler', 'd1', 'execute', 'r-listener', '--local', '--persist-to', stateDir, '--file', seedPath], backendRoot);
 
-	const assetsDir = path.join(root, 'frontend', 'dist');
-	mkdirSync(assetsDir, { recursive: true });
-	const assetsIndex = path.join(assetsDir, 'index.html');
-	if (!existsSync(assetsIndex)) writeFileSync(assetsIndex, '<!doctype html><title>e2e</title>');
-
 	start('npx', ['wrangler', 'dev', '--local', '--port', '8787', '--persist-to', stateDir, '--var', 'SESSION_SECRET:e2e-secret', '--var', 'API_RATE_LIMIT_MAX:10000', '--var', 'AUTH_RATE_LIMIT_MAX:1000', '--log-level', 'warn'], backendRoot, backendLogPath);
 	await waitForUrl('http://127.0.0.1:8787/api/health');
-	start('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], frontendRoot, frontendLogPath);
-	await waitForUrl('http://127.0.0.1:5173/signin');
+	await waitForUrl('http://127.0.0.1:8787/signin');
 
 	const playwright = spawn('npx', ['playwright', 'test', ...process.argv.slice(2)], {
 		cwd: e2eRoot,
 		env: {
 			...process.env,
-			E2E_BASE_URL: 'http://127.0.0.1:5173',
+			E2E_BASE_URL: 'http://127.0.0.1:8787',
 			E2E_API_URL: 'http://127.0.0.1:8787'
 		},
 		stdio: 'inherit'
 	});
 	exitCode = await new Promise((resolve) => playwright.on('exit', resolve));
 	if (exitCode !== 0) {
-		for (const [label, file] of [['backend', backendLogPath], ['frontend', frontendLogPath]]) {
+		for (const [label, file] of [['backend', backendLogPath]]) {
 			if (existsSync(file)) {
 				const lines = readFileSync(file, 'utf8').split('\n').slice(-80).join('\n');
 				console.error(`\n${label} log tail:\n${lines}`);

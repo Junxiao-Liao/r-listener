@@ -5,7 +5,7 @@ import { createId } from '../shared/id';
 import { artists, trackArtists } from '../artists/artists.orm';
 import { artistNameKey, dedupeArtistNames } from '../artists/artists.util';
 import { loadArtistsByTrackIds } from '../artists/track-artists.repository';
-import { toTrackDto } from './tracks.dto';
+import { toTrackDto, toTrackListItemDto } from './tracks.dto';
 import { tracks } from './tracks.orm';
 import type { LyricsStatus, TrackDto, TrackStatus } from './tracks.type';
 import type { TrackSort } from './tracks.dto';
@@ -128,7 +128,7 @@ export function createTracksRepository(db: Db): TracksRepository {
 				.offset(input.offset);
 			const pageRows = rows.slice(0, input.limit);
 
-			return { items: await toDtos(pageRows), hasMore: rows.length > input.limit };
+			return { items: await toDtos(pageRows, true), hasMore: rows.length > input.limit };
 		},
 
 		findById: async (trackId, tenantId) => {
@@ -273,9 +273,13 @@ export function createTracksRepository(db: Db): TracksRepository {
 		}
 	};
 
-	async function toDtos(rows: TrackRow[]): Promise<TrackDto[]> {
+	async function toDtos(rows: TrackRow[], listItems = false): Promise<TrackDto[]> {
 		const artistMap = await loadArtistsByTrackIds(db, rows.map((row) => row.id));
-		return rows.map((row) => toTrackDto(row, trackCoverUrl(row), artistMap.get(row.id) ?? []));
+		return rows.map((row) => {
+			const artists = artistMap.get(row.id) ?? [];
+			const coverUrl = trackCoverUrl(row);
+			return listItems ? toTrackListItemDto(row, coverUrl, artists) : toTrackDto(row, coverUrl, artists);
+		});
 	}
 
 	function trackCoverUrl(row: TrackRow): string | null {

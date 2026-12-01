@@ -2,8 +2,7 @@ import { Alert, Box, Card, CardActionArea, CardContent, Chip, Stack, Typography 
 import WorkspacesRoundedIcon from '@mui/icons-material/WorkspacesRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { useSessionQuery } from '../../queries/session';
-import { useSwitchTenantMutation } from '../../queries/preferences';
+import { useSessionQuery, useSwitchTenantMutation } from '../../queries/session';
 
 export function TenantsPage() {
 	const { t } = useTranslation();

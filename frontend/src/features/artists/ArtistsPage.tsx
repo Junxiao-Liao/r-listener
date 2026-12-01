@@ -20,7 +20,7 @@ export function ArtistsPage() {
 				<Box sx={{ flex: 1 }}>
 					<Typography variant="h4">{t('artists_title')}</Typography>
 				</Box>
-				<TextField label={t('artists_search_placeholder')} value={filter} onChange={(event) => setFilter(event.target.value)} sx={{ width: { xs: '100%', md: 320 } }} />
+				<TextField label={t('artists_search_placeholder')} value={filter} onChange={(event) => setFilter(event.target.value)} size="small" sx={{ width: { xs: '100%', md: 320 } }} />
 			</Box>
 			<QueryState
 				isPending={query.isPending}
@@ -33,14 +33,14 @@ export function ArtistsPage() {
 				onRetry={() => void query.refetch()}
 			>
 				{(result) => (
-					<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 2 }}>
+					<Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(170px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
 						{result.items.map((artist) => (
-							<Card key={artist.id}>
+							<Card key={artist.id} sx={{ transition: 'transform 180ms ease, box-shadow 180ms ease', '&:hover': { transform: 'translateY(-3px)' } }}>
 								<CardActionArea component={RouterLink} to={`/artists/${artist.id}`} sx={{ p: 2, textAlign: 'center' }}>
-									<Box sx={{ mx: 'auto', mb: 1.5, width: 72, height: 72 }}>
-										<ArtistAvatar id={artist.id} name={artist.name} size={72} />
+									<Box sx={{ mx: 'auto', mb: 1.25, width: 'fit-content' }}>
+										<ArtistAvatar id={artist.id} name={artist.name} size={88} mobileSize={76} />
 									</Box>
-									<Typography noWrap sx={{ fontWeight: 650 }}>{artist.name}</Typography>
+									<Typography noWrap sx={{ fontWeight: 720 }}>{artist.name}</Typography>
 								</CardActionArea>
 							</Card>
 						))}

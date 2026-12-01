@@ -11,6 +11,7 @@ import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
 import { CoverArt } from '../../components/player/CoverArt';
 import { MediaHero } from '../../components/media/MediaHero';
+import { BackButton } from '../../components/navigation/BackButton';
 import { formatDuration } from '../../components/player/format';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { useTrackQuery } from '../../queries/tracks';
@@ -75,9 +76,12 @@ export function TrackDetailPage() {
 	return (
 		<QueryState isPending={query.isPending} isError={query.isError} error={query.error} data={query.data} loading={<TrackListSkeleton rows={4} />} onRetry={() => void query.refetch()}>
 			{(track) => (
-				<Stack spacing={4}>
+				<Stack spacing={{ xs: 2.5, md: 4 }}>
+					<BackButton fallback="/library" label={t('track_back_to_library')} />
 					<MediaHero
-						artwork={<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={180} mobileSize={112} />}
+						mobileCentered
+						accentSeed={track.id}
+						artwork={<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={204} mobileSize={176} />}
 						title={track.title}
 						subtitle={track.artists.map((artist) => artist.name).join(', ')}
 						meta={[track.album, track.year, track.genre, formatDuration(track.durationMs)].filter(Boolean).join(' · ')}
@@ -91,22 +95,25 @@ export function TrackDetailPage() {
 							</>
 						)}
 					/>
-					<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: { xs: 1.5, sm: 2 } }}>
-						{[
-							['Status', track.status],
-							['Format', track.contentType],
-							['Size', `${Math.round(track.sizeBytes / 1024 / 1024 * 10) / 10} MB`],
-							['Track number', track.trackNumber?.toString() ?? '—'],
-							['Lyrics', t(`lyrics_status_${track.lyricsStatus}`)],
-							['Updated', new Date(track.updatedAt).toLocaleString()]
-						].map(([label, value]) => (
-							<Card key={label} variant="outlined">
-								<CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
-									<Typography variant="caption" color="text.secondary">{label}</Typography>
-									<Typography sx={{ fontWeight: 650 }}>{value}</Typography>
-								</CardContent>
-							</Card>
-						))}
+					<Box>
+						<Typography variant="h6" sx={{ mb: 1.5 }}>{t('track_details_title')}</Typography>
+						<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: { xs: 1.5, sm: 2 } }}>
+							{[
+								[t('track_field_status'), track.status],
+								[t('track_field_format'), track.contentType],
+								[t('track_field_size'), `${Math.round(track.sizeBytes / 1024 / 1024 * 10) / 10} MB`],
+								[t('track_field_track_number'), track.trackNumber?.toString() ?? '—'],
+								[t('lyrics_title'), t(`lyrics_status_${track.lyricsStatus}`)],
+								[t('track_field_uploaded'), new Date(track.updatedAt).toLocaleString()]
+							].map(([label, value]) => (
+								<Card key={label} variant="outlined">
+									<CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
+										<Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</Typography>
+										<Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{value}</Typography>
+									</CardContent>
+								</Card>
+							))}
+						</Box>
 					</Box>
 					{track.lyricsLrc ? (
 						<Card variant="outlined">

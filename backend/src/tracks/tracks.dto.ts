@@ -112,6 +112,17 @@ export function coverUrlForTrack(track: typeof tracks.$inferSelect): string | nu
 	return track.coverR2Key ? `/api/tracks/${track.id}/cover` : null;
 }
 
+export function toTrackListItemDto(
+	track: typeof tracks.$inferSelect,
+	coverUrl: string | null,
+	artists: ArtistDto[] = []
+): TrackDto {
+	return {
+		...toTrackDto(track, coverUrl, artists),
+		lyricsLrc: null
+	};
+}
+
 export function toTrackDto(
 	track: typeof tracks.$inferSelect,
 	coverUrl: string | null,

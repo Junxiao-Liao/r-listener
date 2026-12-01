@@ -2,6 +2,7 @@ import { useParams } from 'react-router';
 import { Button, Stack } from '@mui/material';
 import { ArtistAvatar } from '../../components/media/ArtistAvatar';
 import { MediaHero } from '../../components/media/MediaHero';
+import { BackButton } from '../../components/navigation/BackButton';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import { useTranslation } from 'react-i18next';
@@ -22,10 +23,13 @@ export function ArtistDetailPage() {
 	const items = tracks.data?.items ?? [];
 
 	return (
-		<Stack spacing={4}>
+		<Stack spacing={{ xs: 2.5, md: 4 }}>
+			<BackButton fallback="/artists" />
 			<QueryState isPending={artist.isPending} isError={artist.isError} error={artist.error} data={artist.data} loading={<TrackListSkeleton rows={2} />} onRetry={() => void artist.refetch()}>
 				{(detail) => (
 					<MediaHero
+						accentSeed={detail.id}
+						accentKind="artist"
 						artwork={<ArtistAvatar id={detail.id} name={detail.name} size={132} mobileSize={96} />}
 						title={detail.name}
 						meta={`${t('artist_track_count', { count: detail.trackCount })} · ${t('artist_total_duration', { duration: formatDuration(detail.totalDurationMs) })}`}

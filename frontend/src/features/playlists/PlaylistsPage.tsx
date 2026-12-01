@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Box, Button, Card, CardActionArea, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, CardActionArea, IconButton, Stack, TextField, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { PlaylistArtwork } from '../../components/media/PlaylistArtwork';
 import { useTranslation } from 'react-i18next';
@@ -20,12 +20,17 @@ export function PlaylistsPage() {
 
 	return (
 		<Stack spacing={3}>
-			<Box sx={{ display: 'flex', gap: 2, alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' } }}>
-				<Box sx={{ flex: 1 }}>
-					<Typography variant="h4">{t('playlists_title')}</Typography>
+			<Box>
+				<Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+					<Typography variant="h4" sx={{ flex: 1 }}>{t('playlists_title')}</Typography>
+					<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+						{t('playlists_create')}
+					</Button>
+					<IconButton color="primary" aria-label={t('playlists_create')} onClick={() => setCreateOpen(true)} sx={{ display: { xs: 'inline-flex', sm: 'none' }, bgcolor: 'primary.main', color: 'primary.contrastText', width: 44, height: 44, '&:hover': { bgcolor: 'primary.dark' } }}>
+						<AddRoundedIcon />
+					</IconButton>
 				</Box>
-				<TextField label={t('playlists_search_placeholder')} value={filter} onChange={(event) => setFilter(event.target.value)} sx={{ width: { xs: '100%', md: 300 } }} />
-				<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)}>{t('playlists_create')}</Button>
+				<TextField label={t('playlists_search_placeholder')} value={filter} onChange={(event) => setFilter(event.target.value)} size="small" fullWidth />
 			</Box>
 			<QueryState
 				isPending={query.isPending}
@@ -44,14 +49,14 @@ export function PlaylistsPage() {
 				onRetry={() => void query.refetch()}
 			>
 				{(result) => (
-					<Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 2 }}>
+					<Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(190px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
 						{result.items.map((playlist) => (
-							<Card key={playlist.id}>
-								<CardActionArea component={RouterLink} to={`/playlists/${playlist.id}`} sx={{ p: 2 }}>
-									<Box sx={{ mb: 2 }}>
-										<PlaylistArtwork id={playlist.id} name={playlist.name} size={72} />
+							<Card key={playlist.id} sx={{ transition: 'transform 180ms ease, box-shadow 180ms ease', '&:hover': { transform: 'translateY(-3px)' } }}>
+								<CardActionArea component={RouterLink} to={`/playlists/${playlist.id}`} sx={{ p: { xs: 1.25, sm: 1.75 }, height: '100%' }}>
+									<Box sx={{ mb: 1.5 }}>
+										<PlaylistArtwork id={playlist.id} name={playlist.name} size={148} mobileSize={108} />
 									</Box>
-									<Typography noWrap sx={{ fontWeight: 650 }}>{playlist.name}</Typography>
+									<Typography noWrap sx={{ fontWeight: 720 }}>{playlist.name}</Typography>
 									<Typography variant="body2" color="text.secondary">
 										{t('playlists_track_count', { count: playlist.trackCount })} · {formatDuration(playlist.totalDurationMs)}
 									</Typography>

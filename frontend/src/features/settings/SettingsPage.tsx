@@ -4,8 +4,8 @@ import { Alert, Box, Button, Card, CardContent, FormControl, FormControlLabel, I
 import { useColorScheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import type { PreferencesDto } from '../../api/client';
-import { useSessionQuery } from '../../queries/session';
-import { useSignoutMutation, useUpdatePreferencesMutation } from '../../queries/preferences';
+import { useSessionQuery, useSignoutMutation } from '../../queries/session';
+import { useUpdatePreferencesMutation } from '../../queries/preferences';
 
 type EditablePreferences = Pick<PreferencesDto, 'language' | 'theme' | 'autoPlayNext' | 'showMiniPlayer' | 'preferSyncedLyrics' | 'defaultLibrarySort'>;
 

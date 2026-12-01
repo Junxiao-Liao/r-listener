@@ -8,6 +8,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import { PlaylistArtwork } from '../../components/media/PlaylistArtwork';
 import { MediaHero } from '../../components/media/MediaHero';
+import { BackButton } from '../../components/navigation/BackButton';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
@@ -44,10 +45,13 @@ export function PlaylistDetailPage() {
 	}
 
 	return (
-		<Stack spacing={4}>
+		<Stack spacing={{ xs: 2.5, md: 4 }}>
+			<BackButton fallback="/playlists" />
 			<QueryState isPending={playlist.isPending} isError={playlist.isError} error={playlist.error} data={playlist.data} loading={<TrackListSkeleton rows={2} />} onRetry={() => void playlist.refetch()}>
 				{(detail) => (
 					<MediaHero
+						accentSeed={detail.id}
+						accentKind="playlist"
 						artwork={<PlaylistArtwork id={detail.id} name={detail.name} size={132} mobileSize={96} />}
 						title={detail.name}
 						description={detail.description}

@@ -58,13 +58,29 @@ export function QueuePanel() {
 	return (
 		<>
 			<Drawer
-				anchor="right"
+				anchor={mobile ? 'bottom' : 'right'}
 				open={open}
 				onClose={() => setOpen(false)}
-				sx={{ '& .MuiDrawer-paper': { width: mobile ? '100vw' : 430, maxWidth: '100vw', borderTopLeftRadius: mobile ? 0 : 24, borderBottomLeftRadius: mobile ? 0 : 24 } }}
+				sx={{
+					'& .MuiDrawer-paper': {
+						width: mobile ? '100vw' : 430,
+						height: mobile ? 'min(84dvh, 720px)' : '100dvh',
+						maxWidth: '100vw',
+						borderTopLeftRadius: 24,
+						borderTopRightRadius: mobile ? 24 : 0,
+						borderBottomLeftRadius: mobile ? 0 : 24,
+						pt: mobile ? 0 : 'var(--rl-safe-top)',
+						pb: 'var(--rl-safe-bottom)'
+					}
+				}}
 			>
 				<Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-					<Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 2, borderBottom: 1, borderColor: 'divider' }}>
+					{mobile ? (
+						<Box sx={{ display: 'grid', placeItems: 'center', pt: 1, pb: 0.5 }}>
+							<Box sx={{ width: 42, height: 5, borderRadius: 999, bgcolor: 'action.selected' }} />
+						</Box>
+					) : null}
+					<Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 2, pt: mobile ? 1 : 2, borderBottom: 1, borderColor: 'divider' }}>
 						<Box sx={{ flex: 1 }}>
 							<Typography variant="h6">{t('queue_title')}</Typography>
 							<Typography variant="body2" color="text.secondary">{queue.length} tracks</Typography>

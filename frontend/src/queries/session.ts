@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, parseApiResponse, type SessionDto } from '../api/client';
+import { clearPersistedQueryCache } from './query-client';
+import { clearSessionSnapshot, sessionQueryKey } from './session-snapshot';
 
 export const sessionKeys = {
-	session: ['session'] as const
+	session: [sessionQueryKey] as const
 };
 
 export function fetchSession() {
@@ -22,8 +24,10 @@ export function useSignoutMutation() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: async () => parseApiResponse<undefined>(await api.auth.signout.$post()),
-		onSuccess: () => {
+		onSuccess: async () => {
 			queryClient.clear();
+			clearSessionSnapshot();
+			await clearPersistedQueryCache();
 		}
 	});
 }
@@ -32,13 +36,17 @@ export function useSwitchTenantMutation() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: async (tenantId: string) =>
-			parseApiResponse(
+			parseApiResponse<SessionDto>(
 				await api.auth['switch-tenant'].$post({
 					json: { tenantId }
 				})
 			),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries();
+		onMutate: async () => {
+			await queryClient.cancelQueries();
+		},
+		onSuccess: (session) => {
+			queryClient.setQueryData(sessionKeys.session, session);
+			void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== sessionKeys.session[0] });
 		}
 	});
 }

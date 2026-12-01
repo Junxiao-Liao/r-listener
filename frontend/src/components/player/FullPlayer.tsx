@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { AppBar, Box, Dialog, IconButton, Slider, Stack, Tab, Tabs, Toolbar, Typography, useMediaQuery } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { alpha, useTheme } from '@mui/material/styles';
+import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import LyricsRoundedIcon from '@mui/icons-material/LyricsRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { usePlayerUiStore } from '../../stores/ui/player-ui';
+import { artworkPalette } from '../media/palette';
 import { CoverArt } from './CoverArt';
 import { formatDuration } from './format';
 import { TransportControls } from './TransportControls';
@@ -29,37 +30,92 @@ export function FullPlayer() {
 	const setVolume = usePlayerStore((state) => state.setVolume);
 	const [tab, setTab] = useState<'player' | 'lyrics'>('player');
 	const item = queue.find((entry) => entry.id === currentItemId) ?? null;
+	const palette = item ? artworkPalette(item.track.id, 'track') : null;
+	const artworkSize = mobile ? (tab === 'lyrics' ? 152 : 232) : 350;
 
 	return (
-		<Dialog fullScreen open={open} onClose={() => setOpen(false)}>
-			<AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-				<Toolbar>
-					<IconButton edge="start" onClick={() => setOpen(false)} aria-label={t('player_back')}>
-						<CloseRoundedIcon />
+		<Dialog
+			fullScreen
+			open={open}
+			onClose={() => setOpen(false)}
+			slotProps={{
+				paper: {
+					sx: {
+						color: 'text.primary',
+						bgcolor: 'background.default',
+						backgroundImage: palette
+							? [
+								`radial-gradient(circle at 50% -12%, ${alpha(palette.glow, theme.palette.mode === 'dark' ? 0.28 : 0.22)} 0%, transparent 42%)`,
+								`radial-gradient(circle at -10% 38%, ${alpha(palette.start, theme.palette.mode === 'dark' ? 0.19 : 0.13)} 0%, transparent 38%)`,
+								`linear-gradient(180deg, ${alpha(theme.palette.background.default, 0.2)} 0%, ${theme.palette.background.default} 78%)`
+							].join(', ')
+							: 'none'
+					}
+				}
+			}}
+		>
+			<AppBar position="static" color="transparent" elevation={0} sx={{ pt: 'var(--rl-safe-top)', pl: 'var(--rl-safe-left)', pr: 'var(--rl-safe-right)' }}>
+				<Toolbar sx={{ minHeight: 64, px: { xs: 1, sm: 2 } }}>
+					<IconButton edge="start" onClick={() => setOpen(false)} aria-label={t('player_back')} sx={{ width: 44, height: 44 }}>
+						<KeyboardArrowDownRoundedIcon />
 					</IconButton>
-					<Typography variant="h6" sx={{ flex: 1 }}>{t('nav_player')}</Typography>
-					<IconButton onClick={() => setQueueOpen(true)} aria-label={t('player_view_queue')}>
+					<Box sx={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+						<Typography variant="overline" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, letterSpacing: '0.12em' }}>
+							{t('app_name')}
+						</Typography>
+						<Typography variant="subtitle2" noWrap sx={{ fontWeight: 760 }}>{t('player_now_playing')}</Typography>
+					</Box>
+					<IconButton onClick={() => setQueueOpen(true)} aria-label={t('player_view_queue')} sx={{ width: 44, height: 44 }}>
 						<QueueMusicRoundedIcon />
 					</IconButton>
 				</Toolbar>
 			</AppBar>
 			{item ? (
-				<Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: { xs: 2, md: 5 }, overflow: 'auto' }}>
-					<Stack spacing={{ xs: 2.5, md: 4 }} sx={{ width: 'min(760px, 100%)', alignItems: 'center' }}>
-						<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={mobile ? 220 : 360} />
+				<Box
+					sx={{
+						flex: 1,
+						minHeight: 0,
+						display: 'flex',
+						justifyContent: 'center',
+						overflow: 'auto',
+						px: { xs: 2, md: 5 },
+						pl: { xs: 'calc(16px + var(--rl-safe-left))', md: 5 },
+						pr: { xs: 'calc(16px + var(--rl-safe-right))', md: 5 },
+						py: { xs: 1, md: 3 },
+						pb: { xs: 'calc(18px + var(--rl-safe-bottom))', md: 4 }
+					}}
+				>
+					<Stack spacing={{ xs: 1.75, md: 3 }} sx={{ width: 'min(760px, 100%)', minHeight: '100%', alignItems: 'center', justifyContent: { xs: 'flex-start', md: 'center' } }}>
+						<Box
+							sx={{
+								width: artworkSize,
+								height: artworkSize,
+								flexShrink: 0,
+								borderRadius: artworkSize > 200 ? '32px' : '24px',
+								overflow: 'hidden',
+								boxShadow: `0 24px 64px ${alpha(palette?.end ?? theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.34 : 0.25)}`,
+								transition: 'width 220ms ease, height 220ms ease, border-radius 220ms ease'
+							}}
+						>
+							<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={artworkSize} />
+						</Box>
 						<Box sx={{ textAlign: 'center', minWidth: 0, width: '100%' }}>
 							<Typography variant={mobile ? 'h5' : 'h4'} sx={{ overflowWrap: 'anywhere' }}>{item.track.title}</Typography>
-							<Typography variant="h6" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+							<Typography variant="h6" color="text.secondary" sx={{ overflowWrap: 'anywhere', mt: 0.25 }}>
 								{item.track.artists.map((artist) => artist.name).join(', ') || 'Unknown artist'}
 							</Typography>
-							{item.track.album ? <Typography color="text.secondary">{item.track.album}</Typography> : null}
+							{item.track.album ? <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{item.track.album}</Typography> : null}
 						</Box>
-						<Tabs value={tab} onChange={(_, value: 'player' | 'lyrics') => setTab(value)}>
+						<Tabs
+							value={tab}
+							onChange={(_, value: 'player' | 'lyrics') => setTab(value)}
+							sx={{ minHeight: 42, '& .MuiTab-root': { minHeight: 42, textTransform: 'none', fontWeight: 700 } }}
+						>
 							<Tab value="player" label={t('nav_player')} />
 							<Tab value="lyrics" label={t('player_view_lyrics')} icon={<LyricsRoundedIcon />} iconPosition="start" />
 						</Tabs>
 						{tab === 'lyrics' ? <LyricsView track={item.track} /> : null}
-						<Box sx={{ width: '100%' }}>
+						<Box sx={{ width: '100%', mt: 'auto' }}>
 							<Slider
 								aria-label={t('player_seek')}
 								value={Math.min(positionMs, durationMs || positionMs)}
@@ -86,7 +142,7 @@ export function FullPlayer() {
 					</Stack>
 				</Box>
 			) : (
-				<Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 4, textAlign: 'center' }}>
+				<Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 4, pb: 'calc(32px + var(--rl-safe-bottom))', textAlign: 'center' }}>
 					<Box>
 						<Typography variant="h5" sx={{ mb: 1 }}>{t('player_no_track')}</Typography>
 						<Typography color="text.secondary">{t('player_no_track_hint')}</Typography>

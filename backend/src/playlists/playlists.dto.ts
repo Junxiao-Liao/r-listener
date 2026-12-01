@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fromUnixTimestampSeconds } from '../shared/time';
-import { coverUrlForTrack, toTrackDto } from '../tracks/tracks.dto';
+import { coverUrlForTrack, toTrackListItemDto } from '../tracks/tracks.dto';
 import type { ArtistDto } from '../artists/artists.type';
 import type { tracks } from '../tracks/tracks.orm';
 import type { Id } from '../shared/shared.type';
@@ -98,7 +98,7 @@ export function toPlaylistTrackDto(
 		trackId: input.row.trackId as Id<'track'>,
 		position,
 		addedAt: fromUnixTimestampSeconds(input.row.addedAt),
-		track: toTrackDto(input.track, coverUrlForTrack(input.track), input.artists)
+		track: toTrackListItemDto(input.track, coverUrlForTrack(input.track), input.artists)
 	};
 }
 

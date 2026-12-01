@@ -23,7 +23,7 @@ import {
 	Typography,
 	useMediaQuery
 } from '@mui/material';
-import { useColorScheme, useTheme } from '@mui/material/styles';
+import { alpha, useColorScheme, useTheme } from '@mui/material/styles';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LibraryMusicRoundedIcon from '@mui/icons-material/LibraryMusicRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
@@ -43,15 +43,22 @@ import { PlayerBar } from '../components/player/PlayerBar';
 import { FullPlayer } from '../components/player/FullPlayer';
 import { QueuePanel } from '../components/player/QueuePanel';
 import { useServerQueueBootstrap } from '../queries/queue';
+import { usePlayerStore } from '../stores/player/player-store';
 import { setLanguage } from '../i18n';
 
-const navItems = [
+const browseNavItems = [
 	{ to: '/', labelKey: 'nav_home', icon: HomeRoundedIcon },
+	{ to: '/search', labelKey: 'search_title', icon: SearchRoundedIcon },
 	{ to: '/library', labelKey: 'nav_library', icon: LibraryMusicRoundedIcon },
 	{ to: '/playlists', labelKey: 'nav_playlists', icon: QueueMusicRoundedIcon },
-	{ to: '/artists', labelKey: 'nav_artists', icon: PeopleAltRoundedIcon },
-	{ to: '/upload', labelKey: 'nav_upload', icon: UploadRoundedIcon }
+	{ to: '/artists', labelKey: 'nav_artists', icon: PeopleAltRoundedIcon }
 ] as const;
+
+const uploadNavItem = { to: '/upload', labelKey: 'nav_upload', icon: UploadRoundedIcon } as const;
+
+function activeNavPath(pathname: string, items: readonly { to: string }[]) {
+	return items.find((item) => pathname === item.to || (item.to !== '/' && pathname.startsWith(`${item.to}/`)))?.to ?? false;
+}
 
 export function AppShell() {
 	useServerQueueBootstrap();
@@ -66,9 +73,10 @@ export function AppShell() {
 	const switchTenant = useSwitchTenantMutation();
 	const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 	const [tenantsOpen, setTenantsOpen] = useState(false);
+	const playbackActive = usePlayerStore((state) => state.currentItemId !== null);
 	const activeTenant = session.data?.tenants.find((tenant) => tenant.tenantId === session.data.activeTenantId);
 	const canEdit = Boolean(session.data?.user.isAdmin || activeTenant?.role === 'owner' || activeTenant?.role === 'member');
-	const visibleNavItems = navItems.filter((item) => item.to !== '/upload' || canEdit);
+	const desktopNavItems = canEdit ? [...browseNavItems, uploadNavItem] : browseNavItems;
 	const username = session.data?.user.username ?? '';
 	useEffect(() => {
 		const preferences = session.data?.preferences;
@@ -85,68 +93,128 @@ export function AppShell() {
 	}
 
 	return (
-		<Box sx={{ minHeight: '100dvh', display: 'flex' }}>
+		<Box sx={{ minHeight: '100dvh', display: 'flex', bgcolor: 'background.default' }}>
 			<PlayerAudio />
 			{desktop ? (
 				<Box
 					component="nav"
-					sx={{
-						width: 88,
+					aria-label={t('bottom_nav_aria_label')}
+					sx={(currentTheme) => ({
+						width: 96,
 						flexShrink: 0,
 						borderRight: 1,
 						borderColor: 'divider',
 						display: 'flex',
 						flexDirection: 'column',
 						alignItems: 'center',
+						px: 1,
 						py: 2,
-						gap: 1,
+						pt: 'calc(16px + var(--rl-safe-top))',
+						pb: 'calc(16px + var(--rl-safe-bottom))',
+						gap: 0.75,
 						position: 'sticky',
 						top: 0,
-						height: '100dvh'
-					}}
+						height: '100dvh',
+						background: `linear-gradient(180deg, ${alpha(currentTheme.palette.background.paper, 0.64)}, ${alpha(currentTheme.palette.background.default, 0.2)})`
+					})}
 				>
-					<BrandMark color="primary" sx={{ fontSize: 42, mb: 2 }} />
-					{visibleNavItems.map((item) => {
+					<Box component={NavLink} to="/" sx={{ color: 'primary.main', mb: 2, display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '16px' }}>
+						<BrandMark color="inherit" sx={{ fontSize: 40 }} />
+					</Box>
+					{desktopNavItems.map((item) => {
 						const Icon = item.icon;
 						return (
 							<Tooltip key={item.to} title={t(item.labelKey)} placement="right">
-								<IconButton
-									component={NavLink}
-									to={item.to}
-									end={item.to === '/'}
-									sx={{
-										width: 56,
-										height: 56,
-										color: 'text.secondary',
-										'&.active': { color: 'primary.main', bgcolor: 'action.selected' }
-									}}
-								>
-									<Icon />
-								</IconButton>
+								<NavLink to={item.to} end={item.to === '/'} style={{ textDecoration: 'none', color: 'inherit', width: '100%' }}>
+									{({ isActive }) => (
+										<Box
+											sx={{
+												width: '100%',
+												minHeight: 62,
+												display: 'flex',
+												flexDirection: 'column',
+												alignItems: 'center',
+												justifyContent: 'center',
+												gap: 0.35,
+												borderRadius: '16px',
+												color: isActive ? 'primary.main' : 'text.secondary',
+												transition: 'background-color 160ms ease, color 160ms ease, transform 160ms ease',
+												'&:hover': { bgcolor: 'action.hover', color: isActive ? 'primary.main' : 'text.primary' },
+												'&:active': { transform: 'scale(0.97)' }
+											}}
+										>
+											<Box
+												sx={{
+													width: 46,
+													height: 30,
+													display: 'grid',
+													placeItems: 'center',
+													borderRadius: 999,
+													bgcolor: isActive ? 'action.selected' : 'transparent'
+												}}
+											>
+												<Icon sx={{ fontSize: 23 }} />
+											</Box>
+											<Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: isActive ? 760 : 560, lineHeight: 1 }} noWrap>
+												{t(item.labelKey)}
+											</Typography>
+										</Box>
+									)}
+								</NavLink>
 							</Tooltip>
 						);
 					})}
 					<Box sx={{ flex: 1 }} />
 					<Tooltip title={t('nav_settings')} placement="right">
-						<IconButton component={NavLink} to="/settings" sx={{ color: 'text.secondary', '&.active': { color: 'primary.main' } }}>
-							<SettingsRoundedIcon />
-						</IconButton>
+						<NavLink to="/settings" style={{ textDecoration: 'none', color: 'inherit' }}>
+							{({ isActive }) => (
+								<Box sx={{ width: 52, height: 52, display: 'grid', placeItems: 'center', borderRadius: '16px', color: isActive ? 'primary.main' : 'text.secondary', bgcolor: isActive ? 'action.selected' : 'transparent' }}>
+									<SettingsRoundedIcon />
+								</Box>
+							)}
+						</NavLink>
 					</Tooltip>
 				</Box>
 			) : null}
 
-			<Box sx={{ flex: 1, minWidth: 0, pb: { xs: 'calc(154px + env(safe-area-inset-bottom))', md: 10 } }}>
-				<AppBar position="sticky" color="transparent" elevation={0} sx={{ backdropFilter: 'blur(16px)', borderBottom: 1, borderColor: 'divider' }}>
-					<Toolbar sx={{ gap: 1 }}>
-						{!desktop ? <BrandMark color="primary" sx={{ fontSize: 34 }} /> : null}
+			<Box
+				sx={(currentTheme) => ({
+					flex: 1,
+					minWidth: 0,
+					pb: {
+						xs: playbackActive ? 'calc(164px + var(--rl-safe-bottom))' : 'calc(86px + var(--rl-safe-bottom))',
+						md: playbackActive ? 15 : 5
+					},
+					background: `radial-gradient(circle at 82% -8%, ${alpha(currentTheme.palette.primary.main, currentTheme.palette.mode === 'dark' ? 0.12 : 0.075)} 0, transparent 34rem), radial-gradient(circle at -12% 22%, ${alpha(currentTheme.palette.secondary.main, currentTheme.palette.mode === 'dark' ? 0.09 : 0.055)} 0, transparent 30rem)`
+				})}
+			>
+				<AppBar
+					position="sticky"
+					color="transparent"
+					elevation={0}
+					sx={(currentTheme) => ({
+						pt: 'var(--rl-safe-top)',
+						pl: 'var(--rl-safe-left)',
+						pr: 'var(--rl-safe-right)',
+						backdropFilter: 'blur(22px) saturate(1.2)',
+						WebkitBackdropFilter: 'blur(22px) saturate(1.2)',
+						bgcolor: alpha(currentTheme.palette.background.default, 0.76),
+						borderBottom: 1,
+						borderColor: alpha(currentTheme.palette.divider, 0.72),
+						zIndex: currentTheme.zIndex.appBar
+					})}
+				>
+					<Toolbar sx={{ gap: 1, minHeight: 64, px: { xs: 1.5, sm: 2.5 } }}>
+						{!desktop ? (
+							<Box component={NavLink} to="/" sx={{ display: 'grid', placeItems: 'center', color: 'primary.main', width: 44, height: 44, borderRadius: 3 }}>
+								<BrandMark color="inherit" sx={{ fontSize: 34 }} />
+							</Box>
+						) : null}
 						<Box sx={{ flex: 1, minWidth: 0 }}>
-							<Typography variant="h6" noWrap>{activeTenant?.tenantName ?? t('app_name')}</Typography>
+							<Typography variant="h6" noWrap sx={{ letterSpacing: '-0.025em' }}>{activeTenant?.tenantName ?? t('app_name')}</Typography>
 						</Box>
-						<IconButton component={NavLink} to="/search" aria-label={t('search_title')}>
-							<SearchRoundedIcon />
-						</IconButton>
-						<IconButton onClick={(event) => setMenuAnchor(event.currentTarget)} aria-label="Account">
-							<Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 15 }}>
+						<IconButton onClick={(event) => setMenuAnchor(event.currentTarget)} aria-label="Account" sx={{ width: 44, height: 44 }}>
+							<Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 15, fontWeight: 800 }}>
 								{username.slice(0, 1).toUpperCase()}
 							</Avatar>
 						</IconButton>
@@ -156,7 +224,7 @@ export function AppShell() {
 				{requiresTenantChoice ? (
 					<TenantGate />
 				) : (
-					<Container maxWidth="xl" sx={{ px: { xs: 2, md: 4 }, py: 3 }}>
+					<Container maxWidth="xl" sx={{ px: { xs: 2, md: 4 }, py: { xs: 2.25, md: 4 } }}>
 						<Outlet />
 					</Container>
 				)}
@@ -164,22 +232,26 @@ export function AppShell() {
 
 			{!desktop ? (
 				<BottomNavigation
+					component="nav"
+					aria-label={t('bottom_nav_aria_label')}
 					showLabels
-					sx={{
+					sx={(currentTheme) => ({
 						position: 'fixed',
 						bottom: 0,
 						left: 0,
 						right: 0,
-						height: 'calc(56px + env(safe-area-inset-bottom))',
-						pb: 'env(safe-area-inset-bottom)',
+						height: 'calc(64px + var(--rl-safe-bottom))',
+						pb: 'var(--rl-safe-bottom)',
+						pl: 'var(--rl-safe-left)',
+						pr: 'var(--rl-safe-right)',
 						boxSizing: 'border-box',
 						borderTop: 1,
-						borderColor: 'divider',
-						zIndex: 20
-					}}
-					value={visibleNavItems.findIndex((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))}
+						borderColor: alpha(currentTheme.palette.divider, 0.78),
+						zIndex: 30
+					})}
+					value={activeNavPath(location.pathname, browseNavItems)}
 				>
-					{visibleNavItems.map((item) => {
+					{browseNavItems.map((item) => {
 						const Icon = item.icon;
 						return (
 							<BottomNavigationAction

@@ -16,6 +16,10 @@ export function RequireAuth({ children }: PropsWithChildren) {
 		);
 	}
 
+	if (session.data && (!session.isError || !isAuthError(session.error))) {
+		return <>{children}</>;
+	}
+
 	if (session.isError) {
 		if (isAuthError(session.error)) {
 			return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />;
@@ -27,5 +31,5 @@ export function RequireAuth({ children }: PropsWithChildren) {
 		);
 	}
 
-	return <>{children}</>;
+	return null;
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Box, ButtonBase, IconButton, LinearProgress, Paper, Slider, Stack, Typography, useMediaQuery } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRounded';
 import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
@@ -63,17 +63,23 @@ export function PlayerBar() {
 			elevation={8}
 			sx={{
 				position: 'fixed',
-				left: { xs: 0, md: 88 },
-				right: 0,
-				bottom: { xs: 'calc(56px + env(safe-area-inset-bottom))', md: 0 },
-				zIndex: 30,
-				borderRadius: 0,
-				borderTop: 1,
-				borderColor: 'divider',
+				left: { xs: 'calc(8px + var(--rl-safe-left))', md: 108 },
+				right: { xs: 'calc(8px + var(--rl-safe-right))', md: 3 },
+				bottom: { xs: 'calc(72px + var(--rl-safe-bottom))', md: 12 },
+				zIndex: 35,
+				borderRadius: '20px',
+				border: 1,
+				borderColor: alpha(theme.palette.divider, 0.68),
+				bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.88 : 0.9),
+				backdropFilter: 'blur(26px) saturate(1.35)',
+				WebkitBackdropFilter: 'blur(26px) saturate(1.35)',
+				boxShadow: theme.palette.mode === 'dark'
+					? '0 18px 48px rgba(0, 0, 0, 0.42)'
+					: '0 14px 40px rgba(42, 34, 78, 0.18)',
 				overflow: 'hidden'
 			}}
 		>
-			<LinearProgress variant="determinate" value={progress} sx={{ height: 2 }} />
+			<LinearProgress variant="determinate" value={progress} sx={{ height: 3, bgcolor: 'transparent', '& .MuiLinearProgress-bar': { borderRadius: 999 } }} />
 			<Box
 				sx={{
 					display: 'grid',
@@ -82,7 +88,7 @@ export function PlayerBar() {
 					gap: { xs: 1, md: 2 },
 					px: { xs: 1, sm: 2 },
 					py: { xs: 0.75, md: 1 },
-					minHeight: { xs: 68, md: 72 }
+					minHeight: { xs: 64, md: 76 }
 				}}
 			>
 				<ButtonBase

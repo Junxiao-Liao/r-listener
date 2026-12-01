@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Box, Divider, IconButton, Link, List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
+import { Box, IconButton, Link, List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
+import GraphicEqRoundedIcon from '@mui/icons-material/GraphicEqRounded';
+import { useTranslation } from 'react-i18next';
 import type { TrackDto } from '../../api/client';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { CoverArt } from '../../components/player/CoverArt';
@@ -9,7 +12,11 @@ import { TrackActionsMenu } from '../../components/player/TrackActionsMenu';
 import { formatDuration } from '../../components/player/format';
 
 export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndReached?: (() => void) | undefined }) {
+	const { t } = useTranslation();
 	const playTracks = usePlayerStore((state) => state.playTracks);
+	const togglePlay = usePlayerStore((state) => state.togglePlay);
+	const status = usePlayerStore((state) => state.status);
+	const currentTrackId = usePlayerStore((state) => state.queue.find((item) => item.id === state.currentItemId)?.track.id ?? null);
 	const sentinelRef = useRef<HTMLDivElement | null>(null);
 
 	useEffect(() => {
@@ -17,39 +24,65 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 		if (!sentinel || !onEndReached) return undefined;
 		const observer = new IntersectionObserver((entries) => {
 			if (entries.some((entry) => entry.isIntersecting)) onEndReached();
-		}, { rootMargin: '600px' });
+		}, { rootMargin: '1200px' });
 		observer.observe(sentinel);
 		return () => observer.disconnect();
 	}, [onEndReached]);
 
 	return (
 		<>
-			<List disablePadding>
-				{tracks.map((track, index) => (
-					<Box key={track.id}>
+			<List disablePadding sx={{ py: 0.5 }}>
+				{tracks.map((track, index) => {
+					const current = track.id === currentTrackId;
+					const playing = current && (status === 'playing' || status === 'loading');
+					const activate = () => {
+						if (current) togglePlay();
+						else playTracks(tracks, index);
+					};
+					return (
 						<ListItem
+							key={track.id}
 							disablePadding
+							data-playing={current || undefined}
+							sx={{
+								mb: 0.5,
+								borderRadius: '16px',
+								bgcolor: current ? 'action.selected' : 'transparent',
+								contentVisibility: 'auto',
+								containIntrinsicSize: '68px',
+								transition: 'background-color 150ms ease',
+								'&:hover': { bgcolor: current ? 'action.selected' : 'action.hover' }
+							}}
 							secondaryAction={
-								<Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-									<IconButton onClick={() => playTracks([track])} aria-label="Play" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-										<PlayArrowRoundedIcon />
+								<Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
+									{current ? <GraphicEqRoundedIcon color="primary" sx={{ display: { xs: 'none', sm: 'block' }, mr: 0.25 }} aria-hidden /> : null}
+									<IconButton onClick={activate} aria-label={playing ? t('player_pause') : t('player_play')} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+										{playing ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />}
 									</IconButton>
 									<TrackActionsMenu track={track} />
 								</Stack>
 							}
 						>
-							<ListItemButton onClick={() => playTracks(tracks, index)} sx={{ py: { xs: 1, sm: 1.5 }, pr: { xs: 7, sm: 12 }, alignItems: 'center' }}>
-								<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={50} mobileSize={46} />
+							<ListItemButton onClick={activate} sx={{ py: { xs: 0.9, sm: 1.15 }, pr: { xs: 6.5, sm: 13 }, alignItems: 'center', borderRadius: '16px' }}>
+								<CoverArt url={track.coverUrl} title={track.title} seed={track.id} size={52} mobileSize={48} />
 								<ListItemText
 									sx={{ ml: 1.5, minWidth: 0 }}
 									disableTypography
 									primary={
-										<Link component={RouterLink} to={`/library/${track.id}`} color="text.primary" underline="hover" onClick={(event) => event.stopPropagation()} sx={{ display: 'block', fontWeight: 650 }} noWrap>
+										<Link
+											component={RouterLink}
+											to={`/library/${track.id}`}
+											color="text.primary"
+											underline="hover"
+											onClick={(event) => event.stopPropagation()}
+											sx={{ display: 'block', fontWeight: current ? 800 : 680, letterSpacing: '-0.012em' }}
+											noWrap
+										>
 											{track.title}
 										</Link>
 									}
 									secondary={
-										<Box component="span" sx={{ display: 'block', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+										<Box component="span" sx={{ display: 'block', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', mt: 0.15 }}>
 											{track.artists.map((artist, artistIndex) => (
 												<span key={artist.id}>
 													{artistIndex > 0 ? ', ' : ''}
@@ -80,9 +113,8 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 								</Typography>
 							</ListItemButton>
 						</ListItem>
-						{index < tracks.length - 1 ? <Divider variant="inset" component="li" /> : null}
-					</Box>
-				))}
+					);
+				})}
 			</List>
 			<div ref={sentinelRef} />
 		</>
