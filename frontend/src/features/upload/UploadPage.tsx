@@ -16,7 +16,7 @@ type UploadEntry = {
 	error?: string;
 };
 
-const acceptedTypes = new Set(['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/flac', 'audio/wav', 'audio/ogg', 'audio/webm']);
+const acceptedTypes = new Set(['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/flac', 'audio/wav']);
 
 function audioDurationMs(file: File): Promise<number | undefined> {
 	return new Promise((resolve) => {
@@ -47,7 +47,7 @@ export function UploadPage() {
 	const progress = useMemo(() => entries.length === 0 ? 0 : entries.filter((entry) => entry.status === 'done').length / entries.length * 100, [entries]);
 
 	function addFiles(files: FileList | File[]) {
-		const additions = Array.from(files).filter((file) => acceptedTypes.has(file.type) || /\.(mp3|m4a|aac|flac|wav|ogg|webm)$/i.test(file.name));
+		const additions = Array.from(files).filter((file) => acceptedTypes.has(file.type) || /\.(mp3|m4a|aac|flac|wav)$/i.test(file.name));
 		setEntries((current) => [
 			...current,
 			...additions.map((file) => ({
@@ -93,7 +93,7 @@ export function UploadPage() {
 				<Typography color="text.secondary">Add audio files to this workspace. Metadata can be adjusted before upload.</Typography>
 			</Box>
 			{canEdit ? null : <Alert severity="info">{t('upload_viewer_blocked')}</Alert>}
-			<input ref={inputRef} type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.webm" multiple hidden onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ''; }} />
+			<input ref={inputRef} type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/flac,audio/wav,.mp3,.m4a,.aac,.flac,.wav" multiple hidden onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ''; }} />
 			<Card
 				aria-hidden={!canEdit}
 				onDragOver={(event) => { event.preventDefault(); setDragging(true); }}

@@ -57,6 +57,40 @@ test('playback transport and local-first queue reconcile with the server', async
 	}, { timeout: 5000 }).toBe(0);
 });
 
+test('looped playback advances to a prefetched next track without an ended event dependency', async ({ page }) => {
+	await authenticatePage(page, 'member');
+	await page.request.delete(apiUrl('/api/queue'));
+	const stamp = Date.now();
+	const tracks = await uploadTracks(page.request, [
+		{ title: `Wrap One ${stamp}`, artist: 'Wrap Artist', seconds: 2 },
+		{ title: `Wrap Two ${stamp}`, artist: 'Wrap Artist', seconds: 2 }
+	]);
+	const added = await page.request.post(apiUrl('/api/queue/items'), {
+		data: { trackIds: tracks.map((track) => track.id) }
+	});
+	expect(added.status(), await added.text()).toBe(201);
+	const queued = await page.request.get(apiUrl('/api/queue'));
+	const queuedBody = await queued.json();
+	await page.request.patch(apiUrl(`/api/queue/items/${queuedBody.items[0].id}`), {
+		data: { isCurrent: true }
+	});
+	await page.goto('/library');
+	const playerBar = page.getByRole('region', { name: 'Player' });
+	await playerBar.getByRole('button', { name: 'Play', exact: true }).click();
+	const audio = page.locator('audio');
+	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).duration)).toBeGreaterThan(0);
+	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused)).toBe(false);
+	await audio.evaluate((element) => {
+		const media = element as HTMLAudioElement;
+		media.currentTime = Math.max(0, media.duration - 0.15);
+	});
+	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).dataset.trackId), { timeout: 10000 }).toBe(tracks[1]!.id);
+	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused)).toBe(false);
+	expect(await audio.evaluate((element) => (element as HTMLAudioElement).loop)).toBe(true);
+	expect(await audio.evaluate((element) => (element as HTMLAudioElement).dataset.sourceUrl)).toMatch(/^blob:/);
+	await expect(page.getByText(`Wrap Two ${stamp}`).last()).toBeVisible();
+});
+
 test('synced lyrics render in the full player and support seek interactions', async ({ page }) => {
 	await authenticatePage(page, 'member');
 	await page.request.delete(apiUrl('/api/queue'));
@@ -68,7 +102,7 @@ test('synced lyrics render in the full player and support seek interactions', as
 		lyricsLrc: '[00:00.00]opening line\n[00:04.00]later line'
 	}]);
 	await page.goto(`/library/${track!.id}`);
-	await page.getByRole('button', { name: 'Play' }).first().click();
+	await page.locator('button').filter({ hasText: 'Play' }).first().click();
 	await page.getByRole('region', { name: 'Player' }).getByRole('button', { name: 'Open player', exact: true }).click();
 	await page.getByRole('tab', { name: 'Lyrics' }).click();
 	const dialog = page.getByRole('dialog');

@@ -7,6 +7,7 @@ import type { CreateTrackInput, FinalizeTrackInput, LyricsInput, TrackQuery, Upd
 import type { TracksRepository } from './tracks.repository';
 import { createTracksRepository } from './tracks.repository';
 import type { LyricsStatus, TrackDto, TrackListPage } from './tracks.type';
+import { resolveRangeHeader, type ByteRange } from './stream-range';
 import { Lrc } from 'lrc-kit';
 
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
@@ -16,7 +17,6 @@ const SUPPORTED_MIME_TYPES = new Set([
 	'audio/mpeg',
 	'audio/mp4',
 	'audio/mp3',
-	'audio/ogg',
 	'audio/flac',
 	'audio/x-flac',
 	'audio/wav',
@@ -24,8 +24,7 @@ const SUPPORTED_MIME_TYPES = new Set([
 	'audio/x-wav',
 	'audio/x-pn-wav',
 	'audio/aac',
-	'audio/x-m4a',
-	'audio/webm'
+	'audio/x-m4a'
 ]);
 
 const SUPPORTED_COVER_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -40,7 +39,6 @@ const MIME_TO_EXT: Record<string, string> = {
 	'audio/mpeg': 'mp3',
 	'audio/mp4': 'm4a',
 	'audio/mp3': 'mp3',
-	'audio/ogg': 'ogg',
 	'audio/flac': 'flac',
 	'audio/x-flac': 'flac',
 	'audio/wav': 'wav',
@@ -48,8 +46,7 @@ const MIME_TO_EXT: Record<string, string> = {
 	'audio/x-wav': 'wav',
 	'audio/x-pn-wav': 'wav',
 	'audio/aac': 'aac',
-	'audio/x-m4a': 'm4a',
-	'audio/webm': 'webm'
+	'audio/x-m4a': 'm4a'
 };
 
 const EXT_TO_MIME: Record<string, string> = {
@@ -57,15 +54,15 @@ const EXT_TO_MIME: Record<string, string> = {
 	mp4: 'audio/mp4',
 	m4a: 'audio/mp4',
 	m4b: 'audio/mp4',
-	ogg: 'audio/ogg',
-	oga: 'audio/ogg',
-	opus: 'audio/ogg',
 	flac: 'audio/flac',
 	wav: 'audio/wav',
-	aac: 'audio/aac',
-	webm: 'audio/webm',
-	weba: 'audio/webm'
+	aac: 'audio/aac'
 };
+
+export type TrackStreamResult =
+	| { type: 'full'; object: R2ObjectBody; totalSize: number }
+	| { type: 'range'; object: R2ObjectBody; range: ByteRange; totalSize: number }
+	| { type: 'unsatisfiable'; totalSize: number };
 
 export type TracksService = {
 	listTracks(input: ListServiceInput): Promise<TrackListPage>;
@@ -77,7 +74,7 @@ export type TracksService = {
 	setLyrics(input: SetLyricsServiceInput): Promise<TrackDto>;
 	clearLyrics(trackId: Id<'track'>, tenantId: Id<'tenant'>): Promise<TrackDto>;
 	softDeleteTrack(trackId: Id<'track'>, tenantId: Id<'tenant'>): Promise<TrackDto | null>;
-	getStream(input: StreamInput): Promise<R2ObjectBody>;
+	getStream(input: StreamInput): Promise<TrackStreamResult>;
 };
 
 export type UploadFile = {
@@ -337,12 +334,16 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 				throw apiError(404, 'track_not_ready', 'Track is not ready for streaming.');
 			}
 
+			const totalSize = track.sizeBytes;
+			const resolution = resolveRangeHeader(input.rangeHeader, totalSize);
+			if (resolution.type === 'unsatisfiable') return { type: 'unsatisfiable', totalSize };
+
 			const r2Options: R2GetOptions = {};
-			if (input.rangeHeader) {
-				const parsed = parseRangeHeader(input.rangeHeader);
-				if (parsed) {
-					r2Options.range = parsed;
-				}
+			if (resolution.type === 'satisfiable') {
+				r2Options.range = {
+					offset: resolution.range.offset,
+					length: resolution.range.length
+				};
 			}
 
 			const object = await deps.r2.get(track.audioR2Key, r2Options);
@@ -350,7 +351,10 @@ export function createTracksService(deps: TracksServiceDependencies): TracksServ
 				throw apiError(404, 'track_not_found', 'Audio file not found.');
 			}
 
-			return object;
+			if (resolution.type === 'satisfiable') {
+				return { type: 'range', object, range: resolution.range, totalSize };
+			}
+			return { type: 'full', object, totalSize };
 		}
 	};
 }
@@ -451,18 +455,6 @@ function resolveContentType(file: UploadFile): string {
 function deriveTitleFromFilename(filename: string): string {
 	const dotIndex = filename.lastIndexOf('.');
 	return dotIndex > 0 ? filename.slice(0, dotIndex) : filename;
-}
-
-function parseRangeHeader(header: string): { offset: number; length?: number } | null {
-	const match = header.match(/^bytes=(\d+)-(\d*)$/);
-	if (!match) return null;
-	const start = parseInt(match[1]!, 10);
-	const endStr = match[2];
-	if (endStr && endStr.length > 0) {
-		const end = parseInt(endStr, 10);
-		return { offset: start, length: end - start + 1 };
-	}
-	return { offset: start };
 }
 
 function parseLyricsStatus(lyricsLrc: string | null): LyricsStatus {

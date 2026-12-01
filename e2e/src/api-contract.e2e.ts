@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, request as playwrightRequest, test } from '@playwright/test';
 import { apiUrl, createApiSession, createWav, uploadTrack, uploadTracks } from './helpers/api';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -96,12 +96,68 @@ test('track upload, cover retrieval, cursor pagination, validation, and range st
 	expect(stream.status()).toBe(200);
 	expect(stream.headers()['content-type']).toBe('audio/wav');
 	expect(stream.headers()['accept-ranges']).toBe('bytes');
+	expect(stream.headers()['cache-control']).toBe('private, max-age=3600, no-transform');
+	expect(stream.headers()['etag']).toBeTruthy();
+	const totalSize = createWav(2).byteLength;
+	expect(stream.headers()['content-length']).toBe(String(totalSize));
+
 	const ranged = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream`), {
 		headers: { Range: 'bytes=0-99' }
 	});
 	expect(ranged.status()).toBe(206);
-	expect(ranged.headers()['content-range']).toMatch(new RegExp('^bytes 0-99/'));
+	expect(ranged.headers()['content-range']).toBe(`bytes 0-99/${totalSize}`);
+	expect(ranged.headers()['content-length']).toBe('100');
+	expect(ranged.headers()['cache-control']).toBe('private, max-age=3600, no-transform');
 	expect((await ranged.body()).byteLength).toBe(100);
+
+	const suffix = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream`), {
+		headers: { Range: 'bytes=-100' }
+	});
+	expect(suffix.status()).toBe(206);
+	expect(suffix.headers()['content-range']).toBe(`bytes ${totalSize - 100}-${totalSize - 1}/${totalSize}`);
+	expect((await suffix.body()).byteLength).toBe(100);
+
+	const openEnded = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream`), {
+		headers: { Range: 'bytes=100-' }
+	});
+	expect(openEnded.status()).toBe(206);
+	expect(openEnded.headers()['content-range']).toBe(`bytes 100-${totalSize - 1}/${totalSize}`);
+	expect(openEnded.headers()['content-length']).toBe(String(totalSize - 100));
+
+	const unsatisfiable = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream`), {
+		headers: { Range: `bytes=${totalSize}-` }
+	});
+	expect(unsatisfiable.status()).toBe(416);
+	expect(unsatisfiable.headers()['content-range']).toBe(`bytes */${totalSize}`);
+
+	const inverted = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream`), {
+		headers: { Range: 'bytes=100-99' }
+	});
+	expect(inverted.status()).toBe(416);
+
+	const ticketResponse = await api.get(apiUrl(`/api/tracks/${tracks[0]!.id}/stream-ticket`));
+	expect(ticketResponse.status(), await ticketResponse.text()).toBe(200);
+	const ticket = await ticketResponse.json();
+	expect(ticket.url).toContain(`/api/tracks/${tracks[0]!.id}/stream?`);
+	expect(new Date(ticket.expiresAt).getTime()).toBeGreaterThan(Date.now());
+
+	const anonymous = await playwrightRequest.newContext();
+	const signed = await anonymous.get(apiUrl(ticket.url));
+	expect(signed.status()).toBe(200);
+	expect(signed.headers()['content-length']).toBe(String(totalSize));
+	expect((await signed.body()).byteLength).toBe(totalSize);
+
+	const invalidSignature = await anonymous.get(apiUrl(ticket.url.replace(/signature=[^&]+/, 'signature=invalid')));
+	expect(invalidSignature.status()).toBe(401);
+	await anonymous.dispose();
+
+	const unsupported = await api.post(apiUrl('/api/tracks'), {
+		multipart: {
+			file: { name: `unsupported-${stamp}.ogg`, mimeType: 'audio/ogg', buffer: createWav(1) },
+			title: `Unsupported Ogg ${stamp}`
+		}
+	});
+	expect(unsupported.status()).toBe(415);
 	await api.dispose();
 });
 

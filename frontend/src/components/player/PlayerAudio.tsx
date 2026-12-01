@@ -10,5 +10,5 @@ export function PlayerAudio() {
 		return attachPlayerAudio(element);
 	}, []);
 
-	return <audio ref={ref} preload="auto" style={{ display: 'none' }} />;
+	return <audio ref={ref} preload="auto" loop style={{ display: 'none' }} />;
 }

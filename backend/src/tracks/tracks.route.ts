@@ -12,6 +12,8 @@ import {
 	uploadTrackFormSchema
 } from './tracks.dto';
 import { createTracksServiceForDb, type TracksService } from './tracks.service';
+import { createStreamTicketPayload, signStreamTicket } from './stream-auth';
+import { resolveStreamTenant } from './stream-access';
 import type { Id } from '../shared/shared.type';
 
 export type TracksRouteDeps = {
@@ -48,6 +50,30 @@ export function createTracksRoute(deps: TracksRouteDeps = {}) {
 			}
 
 			return c.json(track);
+		})
+		.get('/tracks/:id/stream-ticket', requireSession(), requireTenant(), async (c) => {
+			const trackId = c.req.param('id') as Id<'track'>;
+			const tenantId = c.var.session.activeTenantId!;
+			const service = serviceFactory(c.var.db, c.env.R2);
+			const track = await service.getTrack(trackId, tenantId);
+			if (!track) {
+				throw apiError(404, 'track_not_found', 'Track not found.');
+			}
+			if (track.status !== 'ready') {
+				throw apiError(404, 'track_not_ready', 'Track is not ready for streaming.');
+			}
+
+			const payload = createStreamTicketPayload(tenantId, trackId);
+			const signature = await signStreamTicket(c.env.SESSION_SECRET, payload);
+			const query = new URLSearchParams({
+				tenant: payload.tenantId,
+				exp: String(payload.expiresAtSeconds),
+				signature
+			});
+			return c.json({
+				url: `/api/tracks/${trackId}/stream?${query.toString()}`,
+				expiresAt: new Date(payload.expiresAtSeconds * 1000).toISOString()
+			});
 		})
 		.post(
 			'/tracks',
@@ -170,33 +196,53 @@ export function createTracksRoute(deps: TracksRouteDeps = {}) {
 				}
 			});
 		})
-		.get('/tracks/:id/stream', requireSession(), requireTenant(), async (c) => {
+		.get('/tracks/:id/stream', async (c) => {
+			const trackId = c.req.param('id') as Id<'track'>;
+			const tenantId = await resolveStreamTenant(c, trackId);
+			if (!tenantId) {
+				throw apiError(401, 'unauthenticated', 'Authentication required.');
+			}
+
 			const service = serviceFactory(c.var.db, c.env.R2);
-			const object = await service.getStream({
-				trackId: c.req.param('id') as Id<'track'>,
-				tenantId: c.var.session.activeTenantId!,
+			const result = await service.getStream({
+				trackId,
+				tenantId,
 				rangeHeader: c.req.header('Range')
 			});
 
-			if (c.req.header('Range') && object.range) {
-				const range = object.range as { offset: number; length?: number };
-				const rangeStart = range.offset;
-				const rangeEnd = range.length ? range.offset + range.length - 1 : object.size - 1;
-				return new Response(object.body as ReadableStream, {
-					status: 206,
+			if (result.type === 'unsatisfiable') {
+				return new Response(null, {
+					status: 416,
 					headers: {
-						'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
-						'Content-Range': `bytes ${rangeStart}-${rangeEnd}/${object.size}`,
-						'Accept-Ranges': 'bytes'
+						'Accept-Ranges': 'bytes',
+						'Content-Range': `bytes */${result.totalSize}`,
+						'Cache-Control': 'no-store'
 					}
 				});
 			}
 
-			return new Response(object.body as ReadableStream, {
+			const headers = {
+				'Content-Type': result.object.httpMetadata?.contentType ?? 'application/octet-stream',
+				'Accept-Ranges': 'bytes',
+				'Cache-Control': 'private, max-age=3600, no-transform',
+				ETag: result.object.httpEtag
+			};
+
+			if (result.type === 'range') {
+				return new Response(result.object.body as ReadableStream, {
+					status: 206,
+					headers: {
+						...headers,
+						'Content-Length': String(result.range.length),
+						'Content-Range': `bytes ${result.range.offset}-${result.range.end}/${result.totalSize}`
+					}
+				});
+			}
+
+			return new Response(result.object.body as ReadableStream, {
 				headers: {
-					'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
-					'Accept-Ranges': 'bytes',
-					'Content-Length': String(object.size)
+					...headers,
+					'Content-Length': String(result.totalSize)
 				}
 			});
 		});

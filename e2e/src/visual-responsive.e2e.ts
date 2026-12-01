@@ -68,6 +68,15 @@ async function expectDarkSurface(page: Page, selector: string) {
 	expect(contrastRatio(foreground, background), `${selector}: ${JSON.stringify(colors)}`).toBeGreaterThanOrEqual(4.5);
 }
 
+async function fillSearchAndWait(page: Page, label: string, q: string, pathname: string) {
+	const responsePromise = page.waitForResponse((response) => {
+		const url = new URL(response.url());
+		return response.ok() && url.pathname === pathname && url.searchParams.get('q') === q;
+	});
+	await page.getByLabel(label).fill(q);
+	await responsePromise;
+}
+
 async function captureAuditScreenshot(page: Page, name: string, fullPage = true) {
 	const directory = process.env.VISUAL_AUDIT_DIR;
 	if (!directory) return;
@@ -88,7 +97,7 @@ test('fallback artwork gives uncredited tracks and artists distinct visual ident
 	]);
 
 	await page.goto('/library');
-	await page.getByLabel('Search tracks').fill(`Visual ${stamp}`);
+	await fillSearchAndWait(page, 'Search tracks', `Visual ${stamp}`, '/api/tracks');
 	const alphaTrackArt = page.locator('li').filter({ hasText: alphaTitle }).getByRole('img', { name: alphaTitle }).first();
 	const betaTrackArt = page.locator('li').filter({ hasText: betaTitle }).getByRole('img', { name: betaTitle }).first();
 	await expect(alphaTrackArt).toBeVisible();
@@ -104,7 +113,7 @@ test('fallback artwork gives uncredited tracks and artists distinct visual ident
 	}
 
 	await page.goto('/artists');
-	await page.getByLabel('Search artists').fill(`Visual ${stamp}`);
+	await fillSearchAndWait(page, 'Search artists', `Visual ${stamp}`, '/api/artists');
 	const alphaArtistLink = page.getByRole('link', { name: alphaArtist });
 	const betaArtistLink = page.getByRole('link', { name: betaArtist });
 	const alphaArtistArt = alphaArtistLink.getByRole('img', { name: alphaArtist });
