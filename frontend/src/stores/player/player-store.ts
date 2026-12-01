@@ -5,8 +5,7 @@ import { createQueueItemId } from './id';
 import { createTelemetryController } from './telemetry';
 import { setMediaPlaybackState, updateMediaSession } from './media-session';
 import { configurePlaybackAudioSession } from './audio-session';
-import { preparedAudioCache } from './prepared-audio';
-import { getStreamTicket, peekStreamTicket } from './stream-tickets';
+import { prepareAudioStream, preparedAudioStreamUrl } from './prepared-audio';
 import type { PlayerQueueItem, PlayerStatus, RepeatMode } from './types';
 
 const FLUSH_INTERVAL_MS = 15_000;
@@ -320,13 +319,9 @@ function loadCurrentTrack(autoplay: boolean) {
 	audioElement.muted = usePlayerStore.getState().muted;
 	audioElement.preload = 'auto';
 
-	const preparedUrl = preparedAudioCache.take(item.track.id);
-	if (preparedUrl) {
-		applyTrackSource(item, preparedUrl, true, autoplay);
-	} else if (audioElement.dataset.trackId !== item.track.id) {
-		const ticket = peekStreamTicket(item.track.id);
-		applyTrackSource(item, ticket?.url ?? directStreamUrl(item.track.id), false, autoplay);
-		void getStreamTicket(item.track.id).catch(() => undefined);
+	if (audioElement.dataset.trackId !== item.track.id) {
+		applyTrackSource(item, preparedAudioStreamUrl(item.track) ?? directStreamUrl(item.track.id), autoplay);
+		prepareAudioStream(item.track);
 	} else if (autoplay) {
 		attemptPlay();
 	}
@@ -334,7 +329,7 @@ function loadCurrentTrack(autoplay: boolean) {
 	if (autoplay) prepareNextTrack();
 }
 
-function applyTrackSource(item: PlayerQueueItem, sourceUrl: string, objectUrl: boolean, autoplay: boolean) {
+function applyTrackSource(item: PlayerQueueItem, sourceUrl: string, autoplay: boolean) {
 	if (!audioElement) return;
 	const sourceChanged = audioElement.dataset.sourceUrl !== sourceUrl;
 	const trackChanged = audioElement.dataset.trackId !== item.track.id;
@@ -347,8 +342,7 @@ function applyTrackSource(item: PlayerQueueItem, sourceUrl: string, objectUrl: b
 	audioElement.dataset.trackId = item.track.id;
 	audioElement.dataset.sourceUrl = sourceUrl;
 	audioElement.src = sourceUrl;
-	if (objectUrl) preparedAudioCache.activateObjectUrl(sourceUrl);
-	else preparedAudioCache.useExternalSource();
+	audioElement.load();
 	progressedSinceSource = false;
 	intentionalSeekTargetMs = null;
 	usePlayerStore.setState({ positionMs: 0, durationMs: item.track.durationMs ?? 0 });
@@ -376,7 +370,6 @@ function stopAudio() {
 	audioElement.removeAttribute('src');
 	audioElement.removeAttribute('data-track-id');
 	audioElement.removeAttribute('data-source-url');
-	preparedAudioCache.clear();
 	progressedSinceSource = false;
 	intentionalSeekTargetMs = null;
 	updateMediaSession(null, 0, 0);
@@ -455,7 +448,7 @@ function prepareNextTrack() {
 	const index = peekNextIndex(1, state.repeatMode === 'all');
 	const item = state.queue[index];
 	if (!item) return;
-	preparedAudioCache.prepare(item.track);
+	prepareAudioStream(item.track);
 }
 
 function scheduleServerSync() {
@@ -633,7 +626,6 @@ export function attachPlayerAudio(element: HTMLAudioElement) {
 		document.removeEventListener('visibilitychange', onVisibilityChange);
 		window.removeEventListener('pagehide', onPageHide);
 		clearInterval(flushTimer);
-		preparedAudioCache.clear();
 		audioElement = null;
 	};
 }

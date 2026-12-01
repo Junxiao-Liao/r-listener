@@ -57,7 +57,7 @@ test('playback transport and local-first queue reconcile with the server', async
 	}, { timeout: 5000 }).toBe(0);
 });
 
-test('looped playback advances to a prefetched next track without an ended event dependency', async ({ page }) => {
+test('looped playback advances through a direct-stream handoff without an ended event dependency', async ({ page }) => {
 	await authenticatePage(page, 'member');
 	await page.request.delete(apiUrl('/api/queue'));
 	const stamp = Date.now();
@@ -87,7 +87,7 @@ test('looped playback advances to a prefetched next track without an ended event
 	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).dataset.trackId), { timeout: 10000 }).toBe(tracks[1]!.id);
 	await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused)).toBe(false);
 	expect(await audio.evaluate((element) => (element as HTMLAudioElement).loop)).toBe(true);
-	expect(await audio.evaluate((element) => (element as HTMLAudioElement).dataset.sourceUrl)).toMatch(/^blob:/);
+	expect(await audio.evaluate((element) => (element as HTMLAudioElement).dataset.sourceUrl)).toContain(`/api/tracks/${tracks[1]!.id}/stream`);
 	await expect(page.getByText(`Wrap Two ${stamp}`).last()).toBeVisible();
 });
 
