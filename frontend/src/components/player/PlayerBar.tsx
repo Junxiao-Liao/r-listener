@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Box, ButtonBase, IconButton, LinearProgress, Paper, Slider, Stack, Typography, useMediaQuery } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
+import { alphaCss } from '../../theme/color-mix';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRounded';
 import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
@@ -69,13 +70,11 @@ export function PlayerBar() {
 				zIndex: 35,
 				borderRadius: '20px',
 				border: 1,
-				borderColor: alpha(theme.palette.divider, 0.68),
-				bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.88 : 0.9),
+				borderColor: alphaCss(theme.vars.palette.divider, 0.68),
+				bgcolor: alphaCss(theme.vars.palette.background.paper, 0.9),
 				backdropFilter: 'blur(26px) saturate(1.35)',
 				WebkitBackdropFilter: 'blur(26px) saturate(1.35)',
-				boxShadow: theme.palette.mode === 'dark'
-					? '0 18px 48px rgba(0, 0, 0, 0.42)'
-					: '0 14px 40px rgba(42, 34, 78, 0.18)',
+				boxShadow: '0 16px 44px rgba(16, 12, 32, 0.24)',
 				overflow: 'hidden'
 			}}
 		>

@@ -2,7 +2,7 @@ import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import LibraryMusicRoundedIcon from '@mui/icons-material/LibraryMusicRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import UploadRoundedIcon from '@mui/icons-material/UploadRounded';
-import { alpha } from '@mui/material/styles';
+import { alphaCss } from '../../theme/color-mix';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { QueryState } from '../../components/QueryState';
@@ -34,11 +34,11 @@ export function HomePage() {
 					overflow: 'hidden',
 					borderRadius: { xs: '28px', md: '36px' },
 					p: { xs: 2.5, md: 4 },
-					border: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
+					border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
 					background: [
-						`radial-gradient(circle at 92% 0%, ${alpha(theme.palette.secondary.main, theme.palette.mode === 'dark' ? 0.22 : 0.18)} 0%, transparent 34%)`,
-						`radial-gradient(circle at 8% 100%, ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.26 : 0.17)} 0%, transparent 42%)`,
-						`linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.95)}, ${alpha(theme.palette.background.paper, 0.72)})`
+						`radial-gradient(circle at 92% 0%, ${alphaCss(theme.vars.palette.secondary.main, 0.2)} 0%, transparent 34%)`,
+						`radial-gradient(circle at 8% 100%, ${alphaCss(theme.vars.palette.primary.main, 0.22)} 0%, transparent 42%)`,
+						`linear-gradient(135deg, ${alphaCss(theme.vars.palette.background.paper, 0.95)}, ${alphaCss(theme.vars.palette.background.paper, 0.72)})`
 					].join(', ')
 				})}
 			>

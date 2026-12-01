@@ -13,7 +13,7 @@ export function BackButton({ fallback, label }: { fallback: string; label?: stri
 			variant="text"
 			startIcon={<ArrowBackRoundedIcon />}
 			onClick={() => {
-				if (location.key === 'default') navigate(fallback);
+				if (location.key === 'default') navigate(fallback, { replace: true });
 				else navigate(-1);
 			}}
 			sx={{

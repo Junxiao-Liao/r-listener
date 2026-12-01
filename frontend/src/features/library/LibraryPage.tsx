@@ -5,7 +5,7 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded';
 import UploadRoundedIcon from '@mui/icons-material/UploadRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import { alpha } from '@mui/material/styles';
+import { alphaCss } from '../../theme/color-mix';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useTracksInfiniteQuery, type TrackSort } from '../../queries/tracks';
@@ -73,11 +73,11 @@ export function LibraryPage() {
 					overflow: 'hidden',
 					borderRadius: { xs: '28px', md: '36px' },
 					p: { xs: 2, md: 4 },
-					border: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
+					border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
 					background: [
-						`radial-gradient(circle at 88% 0%, ${alpha(theme.palette.secondary.main, theme.palette.mode === 'dark' ? 0.2 : 0.16)} 0%, transparent 36%)`,
-						`radial-gradient(circle at 0% 100%, ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.25 : 0.16)} 0%, transparent 42%)`,
-						`linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.94)}, ${alpha(theme.palette.background.paper, 0.72)})`
+						`radial-gradient(circle at 88% 0%, ${alphaCss(theme.vars.palette.secondary.main, 0.18)} 0%, transparent 36%)`,
+						`radial-gradient(circle at 0% 100%, ${alphaCss(theme.vars.palette.primary.main, 0.2)} 0%, transparent 42%)`,
+						`linear-gradient(135deg, ${alphaCss(theme.vars.palette.background.paper, 0.94)}, ${alphaCss(theme.vars.palette.background.paper, 0.72)})`
 					].join(', ')
 				})}
 			>
@@ -134,8 +134,8 @@ export function LibraryPage() {
 					gap: 1.5,
 					p: 1.25,
 					borderRadius: '22px',
-					border: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
-					bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.82 : 0.88),
+					border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
+					bgcolor: alphaCss(theme.vars.palette.background.paper, 0.86),
 					backdropFilter: 'blur(22px) saturate(1.25)',
 					WebkitBackdropFilter: 'blur(22px) saturate(1.25)'
 				})}

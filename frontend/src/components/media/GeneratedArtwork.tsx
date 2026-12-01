@@ -51,7 +51,7 @@ export function GeneratedArtwork({ kind, seed, label, size, shape = 'rounded' }:
 					right: '-26%',
 					top: '-28%',
 					borderRadius: '50%',
-					background: `radial-gradient(circle, color-mix(in srgb, ${palette.glow} 52%, transparent) 0%, transparent 68%)`,
+					background: `radial-gradient(circle, color-mix(in srgb, ${palette.glow} 34%, transparent) 0%, transparent 68%)`,
 					zIndex: 0
 				},
 				'&::after': {
@@ -92,7 +92,7 @@ export function GeneratedArtwork({ kind, seed, label, size, shape = 'rounded' }:
 				sx={{
 					position: 'absolute',
 					inset: 0,
-					background: 'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, transparent 42%, rgba(0,0,0,0.18) 100%)',
+					background: 'linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 42%, rgba(0,0,0,0.18) 100%)',
 					zIndex: 0
 				}}
 			/>

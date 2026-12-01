@@ -21,5 +21,11 @@ export default tseslint.config(
 		languageOptions: {
 			globals: globals.node
 		}
+	},
+	{
+		files: ['**/*.d.ts'],
+		rules: {
+			'@typescript-eslint/consistent-type-definitions': 'off'
+		}
 	}
 );

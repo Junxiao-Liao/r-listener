@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { usePlayerUiStore } from '../../stores/ui/player-ui';
 import { artworkPalette } from '../media/palette';
+import { alphaCss } from '../../theme/color-mix';
 import { CoverArt } from './CoverArt';
 import { formatDuration } from './format';
 import { TransportControls } from './TransportControls';
@@ -32,6 +33,7 @@ export function FullPlayer() {
 	const item = queue.find((entry) => entry.id === currentItemId) ?? null;
 	const palette = item ? artworkPalette(item.track.id, 'track') : null;
 	const artworkSize = mobile ? (tab === 'lyrics' ? 152 : 232) : 350;
+	const artworkShadow = palette ? alpha(palette.end, 0.3) : alphaCss(theme.vars.palette.primary.main, 0.3);
 
 	return (
 		<Dialog
@@ -45,9 +47,9 @@ export function FullPlayer() {
 						bgcolor: 'background.default',
 						backgroundImage: palette
 							? [
-								`radial-gradient(circle at 50% -12%, ${alpha(palette.glow, theme.palette.mode === 'dark' ? 0.28 : 0.22)} 0%, transparent 42%)`,
-								`radial-gradient(circle at -10% 38%, ${alpha(palette.start, theme.palette.mode === 'dark' ? 0.19 : 0.13)} 0%, transparent 38%)`,
-								`linear-gradient(180deg, ${alpha(theme.palette.background.default, 0.2)} 0%, ${theme.palette.background.default} 78%)`
+								`radial-gradient(circle at 50% -12%, ${alpha(palette.glow, 0.24)} 0%, transparent 42%)`,
+								`radial-gradient(circle at -10% 38%, ${alpha(palette.start, 0.16)} 0%, transparent 38%)`,
+								`linear-gradient(180deg, ${alphaCss(theme.vars.palette.background.default, 0.2)} 0%, ${theme.vars.palette.background.default} 78%)`
 							].join(', ')
 							: 'none'
 					}
@@ -93,7 +95,7 @@ export function FullPlayer() {
 								flexShrink: 0,
 								borderRadius: artworkSize > 200 ? '32px' : '24px',
 								overflow: 'hidden',
-								boxShadow: `0 24px 64px ${alpha(palette?.end ?? theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.34 : 0.25)}`,
+								boxShadow: `0 24px 64px ${artworkShadow}`,
 								transition: 'width 220ms ease, height 220ms ease, border-radius 220ms ease'
 							}}
 						>

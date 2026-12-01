@@ -28,6 +28,46 @@ async function gotoAndExpectHeading(page: Page, route: string, heading: string) 
 	throw lastError;
 }
 
+function cssColorChannels(value: string) {
+	const srgb = value.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+	if (srgb) return [Number(srgb[1]), Number(srgb[2]), Number(srgb[3])];
+	const rgb = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/);
+	return rgb ? [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255] : [1, 1, 1];
+}
+
+function linearColorChannel(value: number) {
+	return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(channels: number[]) {
+	const [red = 0, green = 0, blue = 0] = channels.map(linearColorChannel);
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(first: number[], second: number[]) {
+	const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+	return ((values[0] ?? 0) + 0.05) / ((values[1] ?? 0) + 0.05);
+}
+
+function gradientColors(background: string) {
+	return Array.from(background.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/g), (match) => [
+		Number(match[1]) / 255,
+		Number(match[2]) / 255,
+		Number(match[3]) / 255
+	]);
+}
+
+async function expectDarkSurface(page: Page, selector: string) {
+	const colors = await page.locator(selector).first().evaluate((element) => ({
+		backgroundColor: getComputedStyle(element).backgroundColor,
+		color: getComputedStyle(element).color
+	}));
+	const background = cssColorChannels(colors.backgroundColor);
+	const foreground = cssColorChannels(colors.color);
+	expect(Math.max(...background), `${selector}: ${colors.backgroundColor}`).toBeLessThan(0.45);
+	expect(contrastRatio(foreground, background), `${selector}: ${JSON.stringify(colors)}`).toBeGreaterThanOrEqual(4.5);
+}
+
 async function captureAuditScreenshot(page: Page, name: string, fullPage = true) {
 	const directory = process.env.VISUAL_AUDIT_DIR;
 	if (!directory) return;
@@ -57,6 +97,11 @@ test('fallback artwork gives uncredited tracks and artists distinct visual ident
 	expect(trackBackgrounds[0]).not.toBe('none');
 	expect(trackBackgrounds[1]).not.toBe('none');
 	expect(trackBackgrounds[0]).not.toBe(trackBackgrounds[1]);
+	for (const background of trackBackgrounds) {
+		for (const color of gradientColors(background)) {
+			expect(contrastRatio([1, 1, 1], color), background).toBeGreaterThanOrEqual(3);
+		}
+	}
 
 	await page.goto('/artists');
 	await page.getByLabel('Search artists').fill(`Visual ${stamp}`);
@@ -74,7 +119,10 @@ test('fallback artwork gives uncredited tracks and artists distinct visual ident
 
 test('mobile routes stay inside the viewport and playback chrome remains usable', async ({ page }) => {
 	await page.setViewportSize(mobileViewport);
+	await page.emulateMedia({ colorScheme: 'dark' });
 	await authenticatePage(page, 'admin');
+	await expectDarkSurface(page, 'header');
+	await expectDarkSurface(page, '.MuiBottomNavigation-root');
 	await page.request.delete(apiUrl('/api/queue'));
 	const stamp = Date.now();
 	const title = `Mobile layout track with an intentionally long title ${stamp}`;
@@ -108,6 +156,8 @@ test('mobile routes stay inside the viewport and playback chrome remains usable'
 	for (const [route, heading, screenshotName] of routes) {
 		await gotoAndExpectHeading(page, route, heading);
 		if (route === '/') await expect(page.getByText(title).first()).toBeVisible();
+		if (route === '/library') await expectDarkSurface(page, '.MuiOutlinedInput-root');
+		if (route === '/settings') await expectDarkSurface(page, '.MuiOutlinedInput-root');
 		await expectNoHorizontalOverflow(page);
 		await captureAuditScreenshot(page, screenshotName);
 	}

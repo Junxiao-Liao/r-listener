@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { artworkPalette, type ArtworkKind } from './palette';
+import { alphaCss } from '../../theme/color-mix';
 
 type MediaHeroProps = {
 	artwork: ReactNode;
@@ -26,11 +27,9 @@ export function MediaHero({ artwork, title, subtitle, description, meta, actions
 				borderRadius: { xs: '28px', md: '36px' },
 				px: { xs: 2, sm: 3, md: 4 },
 				py: { xs: 2.5, sm: 3, md: 4 },
-				border: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
-				bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.66 : 0.78),
-				boxShadow: theme.palette.mode === 'dark'
-					? '0 20px 56px rgba(0, 0, 0, 0.25)'
-					: '0 18px 52px rgba(58, 48, 94, 0.09)',
+				border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
+				bgcolor: alphaCss(theme.vars.palette.background.paper, 0.74),
+				boxShadow: '0 18px 52px rgba(18, 14, 34, 0.16)',
 				backdropFilter: 'blur(18px)',
 				WebkitBackdropFilter: 'blur(18px)',
 				'&::before': {
@@ -38,8 +37,8 @@ export function MediaHero({ artwork, title, subtitle, description, meta, actions
 					position: 'absolute',
 					inset: 0,
 					background: [
-						`radial-gradient(circle at ${mobileCentered ? '50%' : '12%'} 0%, ${alpha(palette.glow, theme.palette.mode === 'dark' ? 0.28 : 0.22)} 0%, transparent 46%)`,
-						`radial-gradient(circle at 96% 82%, ${alpha(palette.end, theme.palette.mode === 'dark' ? 0.2 : 0.13)} 0%, transparent 44%)`
+						`radial-gradient(circle at ${mobileCentered ? '50%' : '12%'} 0%, ${alpha(palette.glow, 0.24)} 0%, transparent 46%)`,
+						`radial-gradient(circle at 96% 82%, ${alpha(palette.end, 0.16)} 0%, transparent 44%)`
 					].join(', '),
 					pointerEvents: 'none'
 				}

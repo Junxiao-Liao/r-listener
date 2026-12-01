@@ -23,7 +23,8 @@ import {
 	Typography,
 	useMediaQuery
 } from '@mui/material';
-import { alpha, useColorScheme, useTheme } from '@mui/material/styles';
+import { useColorScheme, useTheme } from '@mui/material/styles';
+import { alphaCss } from '../theme/color-mix';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LibraryMusicRoundedIcon from '@mui/icons-material/LibraryMusicRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
@@ -43,6 +44,7 @@ import { PlayerBar } from '../components/player/PlayerBar';
 import { FullPlayer } from '../components/player/FullPlayer';
 import { QueuePanel } from '../components/player/QueuePanel';
 import { useServerQueueBootstrap } from '../queries/queue';
+import { useEdgeSwipeBack } from '../hooks/useEdgeSwipeBack';
 import { usePlayerStore } from '../stores/player/player-store';
 import { setLanguage } from '../i18n';
 
@@ -62,6 +64,7 @@ function activeNavPath(pathname: string, items: readonly { to: string }[]) {
 
 export function AppShell() {
 	useServerQueueBootstrap();
+	useEdgeSwipeBack();
 	const { t } = useTranslation();
 	const theme = useTheme();
 	const { setMode } = useColorScheme();
@@ -115,7 +118,7 @@ export function AppShell() {
 						position: 'sticky',
 						top: 0,
 						height: '100dvh',
-						background: `linear-gradient(180deg, ${alpha(currentTheme.palette.background.paper, 0.64)}, ${alpha(currentTheme.palette.background.default, 0.2)})`
+						background: `linear-gradient(180deg, ${alphaCss(currentTheme.vars.palette.background.paper, 0.64)}, ${alphaCss(currentTheme.vars.palette.background.default, 0.2)})`
 					})}
 				>
 					<Box component={NavLink} to="/" sx={{ color: 'primary.main', mb: 2, display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '16px' }}>
@@ -185,7 +188,7 @@ export function AppShell() {
 						xs: playbackActive ? 'calc(164px + var(--rl-safe-bottom))' : 'calc(86px + var(--rl-safe-bottom))',
 						md: playbackActive ? 15 : 5
 					},
-					background: `radial-gradient(circle at 82% -8%, ${alpha(currentTheme.palette.primary.main, currentTheme.palette.mode === 'dark' ? 0.12 : 0.075)} 0, transparent 34rem), radial-gradient(circle at -12% 22%, ${alpha(currentTheme.palette.secondary.main, currentTheme.palette.mode === 'dark' ? 0.09 : 0.055)} 0, transparent 30rem)`
+					background: `radial-gradient(circle at 82% -8%, ${alphaCss(currentTheme.vars.palette.primary.main, 0.1)} 0, transparent 34rem), radial-gradient(circle at -12% 22%, ${alphaCss(currentTheme.vars.palette.secondary.main, 0.075)} 0, transparent 30rem)`
 				})}
 			>
 				<AppBar
@@ -198,9 +201,9 @@ export function AppShell() {
 						pr: 'var(--rl-safe-right)',
 						backdropFilter: 'blur(22px) saturate(1.2)',
 						WebkitBackdropFilter: 'blur(22px) saturate(1.2)',
-						bgcolor: alpha(currentTheme.palette.background.default, 0.76),
+						bgcolor: alphaCss(currentTheme.vars.palette.background.default, 0.76),
 						borderBottom: 1,
-						borderColor: alpha(currentTheme.palette.divider, 0.72),
+						borderColor: alphaCss(currentTheme.vars.palette.divider, 0.72),
 						zIndex: currentTheme.zIndex.appBar
 					})}
 				>
@@ -246,7 +249,7 @@ export function AppShell() {
 						pr: 'var(--rl-safe-right)',
 						boxSizing: 'border-box',
 						borderTop: 1,
-						borderColor: alpha(currentTheme.palette.divider, 0.78),
+						borderColor: alphaCss(currentTheme.vars.palette.divider, 0.78),
 						zIndex: 30
 					})}
 					value={activeNavPath(location.pathname, browseNavItems)}

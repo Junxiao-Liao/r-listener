@@ -1,4 +1,5 @@
-import { alpha, createTheme } from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
+import { alphaCss } from './color-mix';
 
 export const theme = createTheme({
 	cssVariables: {
@@ -140,10 +141,8 @@ export const theme = createTheme({
 			styleOverrides: {
 				root: ({ theme: currentTheme }) => ({
 					borderRadius: 22,
-					border: `1px solid ${alpha(currentTheme.palette.divider, 0.72)}`,
-					boxShadow: currentTheme.palette.mode === 'dark'
-						? '0 12px 34px rgba(0, 0, 0, 0.22)'
-						: '0 8px 28px rgba(58, 48, 94, 0.075)'
+					border: `1px solid ${alphaCss(currentTheme.vars.palette.divider, 0.72)}`,
+					boxShadow: '0 10px 30px rgba(24, 18, 44, 0.12)'
 				})
 			}
 		},
@@ -167,9 +166,9 @@ export const theme = createTheme({
 			styleOverrides: {
 				root: ({ theme: currentTheme }) => ({
 					borderRadius: 18,
-					backgroundColor: alpha(currentTheme.palette.background.paper, currentTheme.palette.mode === 'dark' ? 0.48 : 0.78),
-					'& fieldset': { borderColor: alpha(currentTheme.palette.divider, 0.82) },
-					'&:hover fieldset': { borderColor: alpha(currentTheme.palette.primary.main, 0.5) }
+					backgroundColor: alphaCss(currentTheme.vars.palette.background.paper, 0.7),
+					'& fieldset': { borderColor: alphaCss(currentTheme.vars.palette.divider, 0.82) },
+					'&:hover fieldset': { borderColor: alphaCss(currentTheme.vars.palette.primary.main, 0.5) }
 				})
 			}
 		},
@@ -190,7 +189,7 @@ export const theme = createTheme({
 		MuiBottomNavigation: {
 			styleOverrides: {
 				root: ({ theme: currentTheme }) => ({
-					backgroundColor: alpha(currentTheme.palette.background.paper, 0.86),
+					backgroundColor: alphaCss(currentTheme.vars.palette.background.paper, 0.86),
 					backdropFilter: 'blur(24px) saturate(1.25)',
 					WebkitBackdropFilter: 'blur(24px) saturate(1.25)'
 				})

@@ -1,5 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { authenticatePage, createApiSession, uploadTrack } from './helpers/api';
+
+async function swipeBackFromLeftEdge(page: Page) {
+	await page.evaluate(() => {
+		const target = document.elementFromPoint(4, 420) ?? document.body;
+		const touch = (x: number, y: number) => new Touch({ identifier: 7, target, clientX: x, clientY: y });
+		const dispatch = (type: string, x: number, y: number, active: boolean) => {
+			const changed = [touch(x, y)];
+			target.dispatchEvent(new TouchEvent(type, {
+				touches: active ? changed : [],
+				targetTouches: active ? changed : [],
+				changedTouches: changed,
+				bubbles: true,
+				cancelable: true
+			}));
+		};
+		dispatch('touchstart', 4, 420, true);
+		dispatch('touchmove', 38, 424, true);
+		dispatch('touchmove', 104, 428, true);
+		dispatch('touchend', 104, 428, false);
+	});
+}
 
 async function uploadManyTracks(stamp: number, count: number) {
 	const inputs = Array.from({ length: count }, (_, index) => ({
@@ -41,6 +62,16 @@ test('mobile track detail exposes an in-app return control inside the viewport',
 	expect(box!.y).toBeGreaterThanOrEqual(0);
 	expect(box!.y + box!.height).toBeLessThanOrEqual(844);
 	await back.click();
+	await expect(page).toHaveURL(/\/library$/);
+
+	await page.getByRole('link', { name: `Return detail ${stamp}` }).click();
+	await expect(page).toHaveURL(new RegExp(`/library/${track!.id}$`));
+	await swipeBackFromLeftEdge(page);
+	await expect(page).toHaveURL(/\/library$/);
+
+	await page.goto(`/library/${track!.id}`);
+	await expect(page.getByRole('button', { name: 'Back to library' })).toBeVisible();
+	await swipeBackFromLeftEdge(page);
 	await expect(page).toHaveURL(/\/library$/);
 });
 
