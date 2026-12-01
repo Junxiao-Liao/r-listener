@@ -36,10 +36,10 @@ test('settings persist preferences, workspace switching round-trips, and passwor
 	await expect(page).toHaveURL(/\/tenants$/);
 	await page.locator('.MuiCardActionArea-root').filter({ hasText: 'Secondary' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByRole('banner').getByText('Secondary')).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByText('Secondary')).toBeVisible();
 	await page.goto('/tenants');
 	await page.locator('.MuiCardActionArea-root').filter({ hasText: 'Default' }).click();
-	await expect(page.getByRole('banner').getByText('Default')).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByText('Default')).toBeVisible();
 
 	await page.goto('/settings/change-password');
 	await page.getByLabel('Current password').fill('SeedAdmin123!');

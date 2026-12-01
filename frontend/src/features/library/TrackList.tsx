@@ -10,8 +10,17 @@ import { usePlayerStore } from '../../stores/player/player-store';
 import { CoverArt } from '../../components/player/CoverArt';
 import { TrackActionsMenu } from '../../components/player/TrackActionsMenu';
 import { formatDuration } from '../../components/player/format';
+import { optionalAlphaAnchorId } from '../../components/navigation/alpha-index';
 
-export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndReached?: (() => void) | undefined }) {
+export function TrackList({
+	tracks,
+	onEndReached,
+	alphaIndex
+}: {
+	tracks: TrackDto[];
+	onEndReached?: (() => void) | undefined;
+	alphaIndex?: { scope: string; leaders: readonly (string | null)[] } | undefined;
+}) {
 	const { t } = useTranslation();
 	const playTracks = usePlayerStore((state) => state.playTracks);
 	const togglePlay = usePlayerStore((state) => state.togglePlay);
@@ -44,6 +53,7 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 							key={track.id}
 							disablePadding
 							data-playing={current || undefined}
+							id={alphaIndex ? optionalAlphaAnchorId(alphaIndex.scope, alphaIndex.leaders[index]) : undefined}
 							sx={{
 								mb: 0.5,
 								borderRadius: '16px',
@@ -108,7 +118,7 @@ export function TrackList({ tracks, onEndReached }: { tracks: TrackDto[]; onEndR
 										</Box>
 									}
 								/>
-								<Typography variant="body2" color="text.secondary" sx={{ ml: 2, fontVariantNumeric: 'tabular-nums', display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
+								<Typography variant="body2" color="text.secondary" className="rl-numeric" sx={{ ml: 2, display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
 									{formatDuration(track.durationMs)}
 								</Typography>
 							</ListItemButton>

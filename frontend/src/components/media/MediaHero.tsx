@@ -24,12 +24,11 @@ export function MediaHero({ artwork, title, subtitle, description, meta, actions
 			sx={(theme) => ({
 				position: 'relative',
 				overflow: 'hidden',
-				borderRadius: { xs: '28px', md: '36px' },
+				borderRadius: { xs: '22px', md: '28px' },
 				px: { xs: 2, sm: 3, md: 4 },
 				py: { xs: 2.5, sm: 3, md: 4 },
-				border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
+				border: '1px solid var(--rl-hairline)',
 				bgcolor: alphaCss(theme.vars.palette.background.paper, 0.74),
-				boxShadow: '0 18px 52px rgba(18, 14, 34, 0.16)',
 				backdropFilter: 'blur(18px)',
 				WebkitBackdropFilter: 'blur(18px)',
 				'&::before': {
@@ -59,7 +58,7 @@ export function MediaHero({ artwork, title, subtitle, description, meta, actions
 					textAlign: { xs: mobileCentered ? 'center' : 'left', md: 'left' }
 				}}
 			>
-				<Box sx={{ flexShrink: 0, filter: 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.20))' }}>{artwork}</Box>
+				<Box sx={{ flexShrink: 0, filter: 'drop-shadow(0 12px 20px rgba(0, 0, 0, 0.18))' }}>{artwork}</Box>
 				<Box sx={{ minWidth: 0 }}>
 					<Typography variant="h4" sx={{ overflowWrap: 'anywhere', fontSize: { xs: mobileCentered ? '1.62rem' : '1.38rem', sm: '1.8rem', md: '2.125rem' }, lineHeight: 1.12 }}>{title}</Typography>
 					{subtitle ? (

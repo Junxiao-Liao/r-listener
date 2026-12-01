@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { AppBar, Box, Dialog, IconButton, Slider, Stack, Tab, Tabs, Toolbar, Typography, useMediaQuery } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import QueueMusicRoundedIcon from '@mui/icons-material/QueueMusicRounded';
 import LyricsRoundedIcon from '@mui/icons-material/LyricsRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '../../stores/player/player-store';
 import { usePlayerUiStore } from '../../stores/ui/player-ui';
-import { artworkPalette } from '../media/palette';
 import { alphaCss } from '../../theme/color-mix';
 import { CoverArt } from './CoverArt';
 import { formatDuration } from './format';
@@ -31,9 +30,8 @@ export function FullPlayer() {
 	const setVolume = usePlayerStore((state) => state.setVolume);
 	const [tab, setTab] = useState<'player' | 'lyrics'>('player');
 	const item = queue.find((entry) => entry.id === currentItemId) ?? null;
-	const palette = item ? artworkPalette(item.track.id, 'track') : null;
 	const artworkSize = mobile ? (tab === 'lyrics' ? 152 : 232) : 350;
-	const artworkShadow = palette ? alpha(palette.end, 0.3) : alphaCss(theme.vars.palette.primary.main, 0.3);
+	const artworkShadow = 'color-mix(in srgb, var(--rl-accent) 30%, transparent)';
 
 	return (
 		<Dialog
@@ -45,13 +43,11 @@ export function FullPlayer() {
 					sx: {
 						color: 'text.primary',
 						bgcolor: 'background.default',
-						backgroundImage: palette
-							? [
-								`radial-gradient(circle at 50% -12%, ${alpha(palette.glow, 0.24)} 0%, transparent 42%)`,
-								`radial-gradient(circle at -10% 38%, ${alpha(palette.start, 0.16)} 0%, transparent 38%)`,
-								`linear-gradient(180deg, ${alphaCss(theme.vars.palette.background.default, 0.2)} 0%, ${theme.vars.palette.background.default} 78%)`
-							].join(', ')
-							: 'none'
+						backgroundImage: [
+							'radial-gradient(circle at 50% -12%, color-mix(in srgb, var(--rl-accent) 24%, transparent) 0%, transparent 42%)',
+							'radial-gradient(circle at -10% 38%, color-mix(in srgb, var(--rl-accent) 14%, transparent) 0%, transparent 38%)',
+							`linear-gradient(180deg, ${alphaCss(theme.vars.palette.background.default, 0.2)} 0%, ${theme.vars.palette.background.default} 78%)`
+						].join(', ')
 					}
 				}
 			}}
@@ -125,8 +121,8 @@ export function FullPlayer() {
 								onChange={(_, value) => seek(Array.isArray(value) ? (value[0] ?? 0) : value)}
 							/>
 							<Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-								<Typography variant="caption" color="text.secondary">{formatDuration(positionMs)}</Typography>
-								<Typography variant="caption" color="text.secondary">{formatDuration(durationMs)}</Typography>
+								<Typography variant="caption" color="text.secondary" className="rl-numeric">{formatDuration(positionMs)}</Typography>
+								<Typography variant="caption" color="text.secondary" className="rl-numeric">{formatDuration(durationMs)}</Typography>
 							</Stack>
 						</Box>
 						<TransportControls size="large" />

@@ -63,12 +63,14 @@ export function QueuePanel() {
 				onClose={() => setOpen(false)}
 				sx={{
 					'& .MuiDrawer-paper': {
-						width: mobile ? '100vw' : 430,
+						width: mobile ? '100vw' : 420,
 						height: mobile ? 'min(84dvh, 720px)' : '100dvh',
 						maxWidth: '100vw',
-						borderTopLeftRadius: 24,
-						borderTopRightRadius: mobile ? 24 : 0,
-						borderBottomLeftRadius: mobile ? 0 : 24,
+						borderTopLeftRadius: mobile ? 20 : 0,
+						borderTopRightRadius: mobile ? 20 : 0,
+						borderLeft: mobile ? '0' : '1px solid var(--rl-hairline)',
+						bgcolor: 'var(--rl-surface-nav)',
+						backgroundImage: 'none',
 						pt: mobile ? 0 : 'var(--rl-safe-top)',
 						pb: 'var(--rl-safe-bottom)'
 					}
@@ -83,7 +85,7 @@ export function QueuePanel() {
 					<Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 2, pt: mobile ? 1 : 2, borderBottom: 1, borderColor: 'divider' }}>
 						<Box sx={{ flex: 1 }}>
 							<Typography variant="h6">{t('queue_title')}</Typography>
-							<Typography variant="body2" color="text.secondary">{queue.length} tracks</Typography>
+							<Typography variant="body2" color="text.secondary" className="rl-numeric">{queue.length} tracks</Typography>
 						</Box>
 						<Button color="error" disabled={queue.length === 0} onClick={() => setConfirmClear(true)}>
 							{t('queue_clear')}
@@ -127,8 +129,10 @@ export function QueuePanel() {
 											}}
 											sx={{
 												borderRadius: 3,
-												bgcolor: overId === item.id && dragId !== item.id ? 'action.hover' : undefined,
-												opacity: dragId === item.id ? 0.5 : 1
+												bgcolor: dragId === item.id ? 'action.selected' : overId === item.id && dragId !== item.id ? 'action.hover' : undefined,
+												boxShadow: overId === item.id && dragId !== item.id ? 'inset 0 2px 0 var(--rl-accent)' : 'none',
+												opacity: dragId === item.id ? 0.58 : 1,
+												transition: 'background-color 130ms ease, box-shadow 130ms ease, opacity 130ms ease'
 											}}
 											secondaryAction={
 												<IconButton edge="end" onClick={() => removeItem(item.id)} aria-label={t('queue_remove')}>
@@ -137,7 +141,7 @@ export function QueuePanel() {
 											}
 										>
 											<ListItemButton onClick={() => playItem(item.id)} selected={current} sx={{ py: { xs: 1, sm: 1.5 }, pr: { xs: 6, sm: 7 }, alignItems: 'center' }}>
-												<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab', display: { xs: 'none', sm: 'block' } }} aria-label={t('queue_reorder_handle')} />
+												<DragIndicatorRoundedIcon color="disabled" sx={{ mr: 1, cursor: 'grab', opacity: { xs: 0.72, sm: 0 }, transition: 'opacity 130ms ease', '@media (hover: none)': { opacity: 0.72 }, '.MuiListItem-root:hover &, .MuiListItem-root:focus-within &': { opacity: 0.72 } }} aria-label={t('queue_reorder_handle')} />
 												<CoverArt url={item.track.coverUrl} title={item.track.title} seed={item.track.id} size={44} />
 												<ListItemText
 													sx={{ ml: 1.5, minWidth: 0 }}

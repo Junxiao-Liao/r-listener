@@ -48,9 +48,9 @@ export function SigninPage() {
 	const error = signin.error ?? demoSignin.error;
 
 	return (
-		<Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'surfaceVariant' }}>
+		<Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default', backgroundImage: 'radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--rl-accent) 10%, transparent) 0%, transparent 34rem)' }}>
 			<Container maxWidth="sm">
-				<Card sx={{ p: { xs: 3, sm: 5 }, borderRadius: 6 }}>
+				<Card sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4 }}>
 					<Stack spacing={4}>
 						<Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
 							<BrandMark color="primary" sx={{ fontSize: 72 }} />

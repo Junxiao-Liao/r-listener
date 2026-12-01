@@ -79,15 +79,25 @@ export function LyricsView({ track }: { track: TrackDto }) {
 								py: 1,
 								borderRadius: 3,
 								color: active ? 'text.primary' : 'text.secondary',
-								bgcolor: active ? 'action.selected' : 'transparent',
-								fontWeight: active ? 700 : 400,
-								textTransform: 'none'
+								bgcolor: active ? 'color-mix(in srgb, var(--rl-accent) 12%, transparent)' : 'transparent',
+								fontWeight: active ? 760 : 430,
+								textTransform: 'none',
+								opacity: active ? 1 : 0.54,
+								filter: active ? 'none' : 'blur(1.15px)',
+								transform: active ? 'scale(1.025)' : 'scale(1)',
+								transformOrigin: 'left center',
+								transition: 'opacity 160ms ease, filter 160ms ease, transform 160ms ease, background-color 160ms ease',
+								'&:hover': {
+									opacity: 1,
+									filter: 'none',
+									bgcolor: active ? 'color-mix(in srgb, var(--rl-accent) 14%, transparent)' : 'action.hover'
+								}
 							}}
 						>
-							<Typography variant="caption" color="text.secondary" sx={{ width: 44, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+							<Typography variant="caption" color="text.disabled" className="rl-numeric" sx={{ width: 44, flexShrink: 0 }}>
 								{formatDuration(line.timeMs)}
 							</Typography>
-							<Typography variant="body1" sx={{ textAlign: 'left' }}>{line.text || ' '}</Typography>
+							<Typography variant="body1" sx={{ textAlign: 'left', fontWeight: 'inherit', fontSize: active ? '1.03rem' : undefined }}>{line.text || ' '}</Typography>
 						</Button>
 					);
 				})}

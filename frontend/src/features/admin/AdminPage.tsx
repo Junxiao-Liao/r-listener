@@ -51,7 +51,33 @@ export function AdminPage() {
 	const error = createUser.error ?? updateUser.error ?? deleteUser.error ?? resetPassword.error ?? createTenant.error ?? updateTenant.error ?? deleteTenant.error ?? bulkDeleteTracks.error;
 
 	return (
-		<Stack spacing={3}>
+		<Stack
+			spacing={2}
+			data-admin-panel
+			sx={{
+				'& .MuiList-root': {
+					py: 0,
+					borderTop: '1px solid var(--rl-hairline)',
+					borderBottom: '1px solid var(--rl-hairline)',
+					bgcolor: 'color-mix(in srgb, var(--rl-surface-nav) 68%, transparent)'
+				},
+				'& .MuiListItem-root': {
+					minHeight: 48,
+					py: 0.75,
+					borderBottom: '1px solid var(--rl-hairline)'
+				},
+				'& .MuiListItem-root:last-of-type': { borderBottom: 0 },
+				'& .MuiListItemText-root': { my: 0 },
+				'& .MuiListItemText-primary': { fontSize: '0.88rem', fontWeight: 680 },
+				'& .MuiListItemText-secondary': {
+					fontFamily: 'var(--rl-font-mono)',
+					fontVariantNumeric: 'tabular-nums',
+					fontSize: '0.72rem'
+				},
+				'& .MuiTab-root': { minHeight: 40, py: 0.75 },
+				'& .MuiChip-root': { height: 20 }
+			}}
+		>
 			<Box sx={{ display: 'flex', gap: 2, alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' } }}>
 				<Box sx={{ flex: 1 }}><Typography variant="h4">{t('admin_dashboard_title')}</Typography></Box>
 				<TextField label={t('admin_search')} value={filter} onChange={(event) => setFilter(event.target.value)} sx={{ width: { xs: '100%', md: 320 } }} />

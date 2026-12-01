@@ -44,7 +44,13 @@ export function TransportControls({ size = 'medium', compact = false }: { size?:
 				color="primary"
 				onClick={togglePlay}
 				aria-label={playing ? t('player_pause') : t('player_play')}
-				sx={{ width: playSize, height: playSize, bgcolor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.dark' } }}
+				sx={{
+					width: playSize,
+					height: playSize,
+					bgcolor: 'var(--rl-accent)',
+					color: 'var(--rl-accent-contrast)',
+					'&:hover': { bgcolor: 'color-mix(in srgb, var(--rl-accent) 86%, #000000)' }
+				}}
 			>
 				{playing ? <PauseRoundedIcon sx={{ fontSize: iconSize }} /> : <PlayArrowRoundedIcon sx={{ fontSize: iconSize }} />}
 			</IconButton>

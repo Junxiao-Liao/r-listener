@@ -89,9 +89,9 @@ export function TrackDetailPage() {
 							<>
 								<Button variant="contained" startIcon={<PlayArrowRoundedIcon />} onClick={() => playTracks([track])}>Play</Button>
 								<Button startIcon={<QueueMusicRoundedIcon />} onClick={() => enqueueTracks([track])}>{t('queue_add_to_end')}</Button>
-								<Button startIcon={<LyricsRoundedIcon />} disabled={!canEdit} onClick={() => setLyricsOpen(true)}>{t('lyrics_title')}</Button>
-								<Button startIcon={<EditRoundedIcon />} disabled={!canEdit} onClick={() => setEditOpen(true)}>{t('track_edit')}</Button>
-								<Button color="error" startIcon={<DeleteOutlineRoundedIcon />} disabled={!canEdit} onClick={() => setDeleteOpen(true)}>Delete</Button>
+								{canEdit ? <Button startIcon={<LyricsRoundedIcon />} onClick={() => setLyricsOpen(true)}>{t('lyrics_title')}</Button> : null}
+								{canEdit ? <Button startIcon={<EditRoundedIcon />} onClick={() => setEditOpen(true)}>{t('track_edit')}</Button> : null}
+								{canEdit ? <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setDeleteOpen(true)}>Delete</Button> : null}
 							</>
 						)}
 					/>

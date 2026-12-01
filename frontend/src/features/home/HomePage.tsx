@@ -32,14 +32,11 @@ export function HomePage() {
 				sx={(theme) => ({
 					position: 'relative',
 					overflow: 'hidden',
-					borderRadius: { xs: '28px', md: '36px' },
+					borderRadius: { xs: '22px', md: '28px' },
 					p: { xs: 2.5, md: 4 },
-					border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
-					background: [
-						`radial-gradient(circle at 92% 0%, ${alphaCss(theme.vars.palette.secondary.main, 0.2)} 0%, transparent 34%)`,
-						`radial-gradient(circle at 8% 100%, ${alphaCss(theme.vars.palette.primary.main, 0.22)} 0%, transparent 42%)`,
-						`linear-gradient(135deg, ${alphaCss(theme.vars.palette.background.paper, 0.95)}, ${alphaCss(theme.vars.palette.background.paper, 0.72)})`
-					].join(', ')
+					border: '1px solid var(--rl-hairline)',
+					bgcolor: alphaCss(theme.vars.palette.background.paper, 0.78),
+					backgroundImage: 'radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--rl-accent) 9%, transparent) 0%, transparent 32rem)'
 				})}
 			>
 				<Typography variant="overline" color="primary" sx={{ fontWeight: 800, letterSpacing: '0.11em' }}>

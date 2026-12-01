@@ -61,33 +61,42 @@ export function PlayerBar() {
 		<Paper
 			role="region"
 			aria-label={t('player_bar')}
-			elevation={8}
+			elevation={0}
 			sx={{
 				position: 'fixed',
-				left: { xs: 'calc(8px + var(--rl-safe-left))', md: 108 },
-				right: { xs: 'calc(8px + var(--rl-safe-right))', md: 3 },
-				bottom: { xs: 'calc(72px + var(--rl-safe-bottom))', md: 12 },
+				left: { xs: 'calc(8px + var(--rl-safe-left))', md: 'var(--rl-sidebar-width)' },
+				right: { xs: 'calc(8px + var(--rl-safe-right))', md: 0 },
+				bottom: { xs: 'calc(70px + var(--rl-safe-bottom))', md: 0 },
 				zIndex: 35,
-				borderRadius: '20px',
-				border: 1,
-				borderColor: alphaCss(theme.vars.palette.divider, 0.68),
-				bgcolor: alphaCss(theme.vars.palette.background.paper, 0.9),
-				backdropFilter: 'blur(26px) saturate(1.35)',
-				WebkitBackdropFilter: 'blur(26px) saturate(1.35)',
-				boxShadow: '0 16px 44px rgba(16, 12, 32, 0.24)',
-				overflow: 'hidden'
+				borderRadius: { xs: '16px', md: 0 },
+				border: { xs: '1px solid var(--rl-hairline-strong)', md: '0' },
+				borderTop: '1px solid var(--rl-hairline-strong)',
+				bgcolor: { xs: alphaCss(theme.vars.palette.background.paper, 0.92), md: 'var(--rl-surface-nav)' },
+				backdropFilter: 'blur(24px) saturate(1.15)',
+				WebkitBackdropFilter: 'blur(24px) saturate(1.15)',
+				boxShadow: 'none',
+				overflow: 'hidden',
+				'&::before': {
+					content: '""',
+					position: 'absolute',
+					inset: 0,
+					background: 'radial-gradient(circle at 18% 50%, color-mix(in srgb, var(--rl-accent) 10%, transparent) 0, transparent 24rem)',
+					pointerEvents: 'none'
+				}
 			}}
 		>
-			<LinearProgress variant="determinate" value={progress} sx={{ height: 3, bgcolor: 'transparent', '& .MuiLinearProgress-bar': { borderRadius: 999 } }} />
+			<LinearProgress variant="determinate" value={progress} sx={{ position: 'relative', zIndex: 1, height: 3, bgcolor: 'transparent', '& .MuiLinearProgress-bar': { borderRadius: 999 } }} />
 			<Box
 				sx={{
+					position: 'relative',
+					zIndex: 1,
 					display: 'grid',
-					gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', md: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
+					gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', md: 'minmax(190px, 1fr) minmax(340px, 1.8fr) minmax(190px, 1fr)' },
 					alignItems: 'center',
 					gap: { xs: 1, md: 2 },
-					px: { xs: 1, sm: 2 },
-					py: { xs: 0.75, md: 1 },
-					minHeight: { xs: 64, md: 76 }
+					px: { xs: 1, sm: 2, md: 2.5 },
+					py: { xs: 0.75, md: 0.9 },
+					minHeight: { xs: 62, md: 78 }
 				}}
 			>
 				<ButtonBase
@@ -108,7 +117,7 @@ export function PlayerBar() {
 				<Box sx={{ display: { xs: 'none', md: 'block' }, width: 'min(520px, 42vw)', justifySelf: 'center' }}>
 					<TransportControls />
 					<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-						<Typography variant="caption" color="text.secondary" sx={{ width: 42, textAlign: 'right', flexShrink: 0 }}>{formatDuration(positionMs)}</Typography>
+						<Typography variant="caption" color="text.secondary" className="rl-numeric" sx={{ width: 42, textAlign: 'right', flexShrink: 0 }}>{formatDuration(positionMs)}</Typography>
 						<Slider
 							size="small"
 							aria-label={t('player_seek')}
@@ -117,7 +126,7 @@ export function PlayerBar() {
 							onChange={(_, value) => seek(Array.isArray(value) ? (value[0] ?? 0) : value)}
 							sx={{ flex: 1 }}
 						/>
-						<Typography variant="caption" color="text.secondary" sx={{ width: 42, flexShrink: 0 }}>{formatDuration(durationMs)}</Typography>
+						<Typography variant="caption" color="text.secondary" className="rl-numeric" sx={{ width: 42, flexShrink: 0 }}>{formatDuration(durationMs)}</Typography>
 					</Stack>
 				</Box>
 				<Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}>

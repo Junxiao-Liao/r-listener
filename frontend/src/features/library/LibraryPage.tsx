@@ -15,6 +15,8 @@ import { QueryState } from '../../components/QueryState';
 import { TrackListSkeleton } from '../../components/skeletons';
 import { CoverArt } from '../../components/player/CoverArt';
 import { TrackList } from './TrackList';
+import { AlphaIndex } from '../../components/navigation/AlphaIndex';
+import { alphaLeaders, presentLetters, scrollToAlphaAnchor } from '../../components/navigation/alpha-index';
 
 const sortOptions: { value: TrackSort; label: string }[] = [
 	{ value: 'createdAt:desc', label: 'Recently added' },
@@ -35,6 +37,7 @@ export function LibraryPage() {
 	const preferredValidSort = preferredSort === 'title:asc' || preferredSort === 'album:asc' ? preferredSort : null;
 	const sort = sortOverride ?? preferredValidSort ?? 'createdAt:desc';
 	const [filter, setFilter] = useState('');
+	const [pendingAlphaLetter, setPendingAlphaLetter] = useState<string | null>(null);
 	const q = useDebouncedValue(filter.trim());
 	const query = useTracksInfiniteQuery({ q, sort, persistent: true });
 	const playTracks = usePlayerStore((state) => state.playTracks);
@@ -47,12 +50,23 @@ export function LibraryPage() {
 	}, [query.data]);
 	const membership = session.data?.tenants.find((tenant) => tenant.tenantId === session.data?.activeTenantId);
 	const canEdit = Boolean(session.data?.user.isAdmin || membership?.role === 'owner' || membership?.role === 'member');
+	const alphaLeaderLetters = useMemo(() => alphaLeaders(tracks, (track) => track.title), [tracks]);
+	const letters = useMemo(() => presentLetters(tracks, (track) => track.title), [tracks]);
 
 	useEffect(() => {
 		if (!query.data || !query.hasNextPage || query.isFetching || query.isError) return undefined;
 		const timer = window.setTimeout(() => void query.fetchNextPage(), 80);
 		return () => window.clearTimeout(timer);
 	}, [query.data, query.hasNextPage, query.isFetching, query.isError, query.fetchNextPage]);
+
+	useEffect(() => {
+		if (!pendingAlphaLetter) return;
+		if (scrollToAlphaAnchor('library', pendingAlphaLetter)) {
+			setPendingAlphaLetter(null);
+			return;
+		}
+		if (!query.hasNextPage && !query.isFetching) setPendingAlphaLetter(null);
+	}, [pendingAlphaLetter, tracks, query.hasNextPage, query.isFetching]);
 
 	const loadMore = useCallback(() => {
 		if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
@@ -64,6 +78,15 @@ export function LibraryPage() {
 		playTracks(tracks);
 	}
 
+	function selectAlphaLetter(letter: string) {
+		if (sort !== 'title:asc') {
+			setSortOverride('title:asc');
+			setPendingAlphaLetter(letter);
+			return;
+		}
+		if (!scrollToAlphaAnchor('library', letter)) setPendingAlphaLetter(letter);
+	}
+
 	return (
 		<Stack spacing={{ xs: 2.5, md: 3 }}>
 			<Paper
@@ -71,14 +94,11 @@ export function LibraryPage() {
 				sx={(theme) => ({
 					position: 'relative',
 					overflow: 'hidden',
-					borderRadius: { xs: '28px', md: '36px' },
+					borderRadius: { xs: '22px', md: '28px' },
 					p: { xs: 2, md: 4 },
-					border: `1px solid ${alphaCss(theme.vars.palette.divider, 0.7)}`,
-					background: [
-						`radial-gradient(circle at 88% 0%, ${alphaCss(theme.vars.palette.secondary.main, 0.18)} 0%, transparent 36%)`,
-						`radial-gradient(circle at 0% 100%, ${alphaCss(theme.vars.palette.primary.main, 0.2)} 0%, transparent 42%)`,
-						`linear-gradient(135deg, ${alphaCss(theme.vars.palette.background.paper, 0.94)}, ${alphaCss(theme.vars.palette.background.paper, 0.72)})`
-					].join(', ')
+					border: '1px solid var(--rl-hairline)',
+					bgcolor: alphaCss(theme.vars.palette.background.paper, 0.78),
+					backgroundImage: 'radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--rl-accent) 9%, transparent) 0%, transparent 32rem)'
 				})}
 			>
 				<Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) auto' }, gap: 3, alignItems: 'center' }}>
@@ -184,13 +204,14 @@ export function LibraryPage() {
 				onRetry={() => void query.refetch()}
 			>
 				{() => (
-					<Box>
+					<Box sx={{ position: 'relative' }}>
 						{query.isError && tracks.length > 0 ? (
 							<Alert severity="warning" sx={{ mb: 1.5 }} action={<Button color="inherit" size="small" onClick={() => void query.refetch()}>{t('state_retry')}</Button>}>
 								{t('library_offline_cache')}
 							</Alert>
 						) : null}
-						<TrackList tracks={tracks} onEndReached={query.hasNextPage ? loadMore : undefined} />
+						<TrackList tracks={tracks} onEndReached={query.hasNextPage ? loadMore : undefined} alphaIndex={{ scope: 'library', leaders: alphaLeaderLetters }} />
+						{tracks.length >= 12 ? <AlphaIndex scope="library" letters={letters} onSelect={selectAlphaLetter} /> : null}
 					</Box>
 				)}
 			</QueryState>

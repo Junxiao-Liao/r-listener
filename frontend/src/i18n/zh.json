@@ -383,5 +383,6 @@
 	"home_greeting_morning": "早上好",
 	"home_greeting_afternoon": "下午好",
 	"home_greeting_evening": "晚上好",
-	"home_hero_subtitle": "从上次停止的地方继续，或直接播放，让音乐库陪伴此刻。"
+	"home_hero_subtitle": "从上次停止的地方继续，或直接播放，让音乐库陪伴此刻。",
+	"alpha_index_label": "按字母跳转"
 }

@@ -13,6 +13,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, parseApiResponse } from '../../api/client';
 import { usePlaylistsQuery } from '../../queries/playlists';
 import { CoverArt } from './CoverArt';
+import { useCanEditActiveTenant } from '../../hooks/useCanEdit';
 
 export function TrackActionsMenu({ track }: { track: TrackDto }) {
 	const { t } = useTranslation();
@@ -22,6 +23,7 @@ export function TrackActionsMenu({ track }: { track: TrackDto }) {
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [playlistName, setPlaylistName] = useState('');
 	const playlists = usePlaylistsQuery('');
+	const canEdit = useCanEditActiveTenant();
 	const queryClient = useQueryClient();
 	const addToPlaylist = useMutation({
 		mutationFn: async (playlistId: string) => {
@@ -65,12 +67,12 @@ export function TrackActionsMenu({ track }: { track: TrackDto }) {
 			label: t('queue_add_to_end'),
 			select: () => enqueueTracks([track], 'end')
 		},
-		{
+		...(canEdit ? [{
 			key: 'playlist',
 			icon: PlaylistAddRoundedIcon,
 			label: t('playlist_picker_title'),
 			select: () => setPickerOpen(true)
-		}
+		}] : [])
 	];
 
 	return (

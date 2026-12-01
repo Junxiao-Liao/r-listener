@@ -1,88 +1,22 @@
-> AI generated
+# R Listener
 
-# r-listener
+R Listener is a private home for your music collection. Upload your songs once, then listen from a clean web player on desktop or mobile.
 
-Self-hosted, multi-tenant music streaming server — a private Spotify-like platform running on Cloudflare.
+## What you can do
 
-## Features
+- Build a personal library with artwork, lyrics, albums, and artists
+- Play music instantly, manage the queue, and follow synced lyrics
+- Create playlists for moods, trips, people, or occasions
+- Continue listening where you left off
+- Search everything from one place
+- Use the app in English or Chinese
 
-- **Upload & stream audio** — upload tracks with metadata, cover art, and synced lyrics (LRC)
-- **Playlists** — create, reorder (drag-and-drop), and share playlists within a tenant
-- **Playback queue** — persistent per-user queue with position-based ordering
-- **Multi-tenant** — isolated tenants with owner/member/viewer roles
-- **Admin panel** — manage users, tenants, memberships, and tracks
-- **Browser player** — custom audio player with Media Session API integration
-- **Continue listening** — recently played and progress tracking across sessions
-- **i18n** — English and Chinese support
+## Share a workspace
 
-## Tech Stack
+Invite family, friends, or a team into separate workspaces. Owners and members can organize the library; viewers can simply listen. Each workspace keeps its own music and playlists.
 
-| Layer | Technology |
-|---|---|
-| Runtime | Cloudflare Workers |
-| Backend | Hono v4 + Drizzle ORM + Zod v4 |
-| Database | Cloudflare D1 (SQLite) |
-| Storage | Cloudflare R2 |
-| Frontend | SvelteKit v2 (SPA) + Svelte 5 (runes) + TanStack Query v5 |
-| Styling | Tailwind CSS v4 + bits-ui |
-| Auth | HttpOnly session cookies, scrypt password hashing |
+## Designed for listening
 
-## Quick Start
+The interface stays quiet and dark so the music, artwork, and lyrics lead. On phones, the mini player and bottom navigation keep playback close at hand; on larger screens, the library, queue, and player have room to breathe.
 
-```bash
-# 1. Install dependencies
-cd backend  && npm install
-cd frontend && npm install
-
-# 2. Set up Cloudflare resources (D1 + R2)
-bash scripts/init.sh
-# → Update backend/wrangler.toml with the output IDs
-
-# 3. Run database migrations
-cd backend && npm run db:migrate:local
-
-# 4. Start dev servers
-bash scripts/dev.sh
-# → Backend at http://127.0.0.1:8787
-# → Frontend at http://127.0.0.1:5173
-```
-
-## Project Structure
-
-```
-├── backend/          # Hono API worker (TS)
-│   ├── src/
-│   │   ├── auth/     # Sign-in/sign-out, sessions, password hashing
-│   │   ├── tracks/   # Upload, metadata, lyrics, streaming
-│   │   ├── playlists/
-│   │   ├── queue/
-│   │   ├── playback/
-│   │   ├── admin/    # Platform admin
-│   │   └── middleware/
-│   └── migrations/   # D1 schema migrations
-├── frontend/         # SvelteKit SPA (TS)
-│   └── src/
-│       ├── routes/    # Page components
-│       ├── lib/       # API client (TanStack Query hooks)
-│       └── shared/    # Player, i18n, UI components
-├── scripts/           # dev.sh, deploy.sh, init.sh
-└── tmp/               # temporary working artifacts
-```
-
-## Commands
-
-```bash
-# Development
-bash scripts/dev.sh               # Start both servers
-
-# Type checking
-cd backend  && npm run typecheck
-cd frontend && npm run check
-
-# Source policy
-node scripts/check-no-comments.mjs
-node scripts/check-no-unit-tests.mjs
-
-# Deploy
-bash scripts/deploy.sh
-```
+Your collection remains private to the people you invite.

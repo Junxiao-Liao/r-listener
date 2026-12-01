@@ -383,5 +383,6 @@
 	"home_greeting_morning": "Good morning",
 	"home_greeting_afternoon": "Good afternoon",
 	"home_greeting_evening": "Good evening",
-	"home_hero_subtitle": "Pick up where you left off, or press play and let your library carry the moment."
+	"home_hero_subtitle": "Pick up where you left off, or press play and let your library carry the moment.",
+	"alpha_index_label": "Jump to letter"
 }
